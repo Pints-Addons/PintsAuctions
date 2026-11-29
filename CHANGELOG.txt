@@ -1,5 +1,10 @@
 Pint's Auctions - Changelog
 
+v1.2.16
+- Item tooltips: "Vendor, buy" - what a vendor sells the item for (prices seen at vendors you've visited, or Pint's
+  Professions' known list), for anything vendors sell. The old "Vendor" line (what a vendor pays you) is now
+  "Vendor, sell".
+
 v1.2.15
 - WoW Forever: every character on a realm and faction shares one set of scans again. A realm the game hadn't named
   yet at login filed scans apart (" Horde"), so characters saw different prices; the last realm seen stands in now,

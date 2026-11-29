@@ -275,7 +275,16 @@ local function ItemTip(tt)
 	end
 	if S.tipVendor then
 		local v = select(11, GetItemInfo(link))
-		if v and v > 0 and not (MerchantFrame and MerchantFrame:IsShown()) then line("Vendor", v) end
+		-- what a vendor sells it for (prices seen at vendors, or the known list) - only for things vendors sell
+		local id = tonumber(link:match("item:(%d+)"))
+		local PP = _G.PintsProfessions
+		local buy = id and PP and PP.VendorBuy and PP.VendorBuy(id)
+		if not buy and id then
+			local d = _G.PintsProfessionsDB or _G.PintsAuctionsDB
+			buy = d and d.vendorBuy and d.vendorBuy[id]
+		end
+		if buy and buy > 0 then line("Vendor, buy", buy) end
+		if v and v > 0 and not (MerchantFrame and MerchantFrame:IsShown()) then line("Vendor, sell", v) end
 	end
 	if added then tt:Show() end
 end
