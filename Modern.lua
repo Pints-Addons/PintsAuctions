@@ -569,6 +569,68 @@ local function BuildDeals(p)
 	p.OnOpen = PA.RefreshDeals
 end
 
+---------------------------------------------------------------- your bags: what can go up for sale (click one to post it)
+local bagsTab = {}
+local function IsBoundAt(bag, slot, info)
+	if info.isBound ~= nil then return info.isBound end
+	if C_Item and C_Item.IsBound and ItemLocation then
+		local ok, b = pcall(C_Item.IsBound, ItemLocation:CreateFromBagAndSlot(bag, slot))
+		if ok then return b end
+	end
+	return false
+end
+function PA.RefreshBagsTab()
+	if not bagsTab.list then return end
+	local by, data = {}, {}
+	for bag = 0, 4 do
+		for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if info and info.hyperlink and not IsBoundAt(bag, slot, info) and (info.quality or 1) > 0 then
+				local key = PA.Key and PA.Key(info.hyperlink) or info.hyperlink
+				local g = by[key]
+				if not g then
+					local name = GetItemInfo(info.hyperlink) or info.hyperlink:match("%[(.-)%]") or "?"
+					local p = PA.Price(info.hyperlink)
+					g = { PA.QName(name, info.quality), 0, p and Money(p, true) or "|cff666666-|r", texture = info.iconFileID, link = info.hyperlink,
+						bag = bag, slot = slot, key = key, sk = { name, 0, p or 0 } }
+					by[key] = g; data[#data + 1] = g
+				end
+				g[2] = g[2] + (info.stackCount or 1); g.sk[2] = g[2]
+				if not info.isLocked then g.bag, g.slot = bag, slot end
+			end
+		end
+	end
+	table.sort(data, function(a, b) return (a.sk[3] or 0) > (b.sk[3] or 0) end)
+	bagsTab.list:Set(data)
+	bagsTab.status:SetText(#data > 0 and ("%d things in your bags can be sold here (most valuable first). Click one to put it in the Sell tab."):format(#data)
+		or "Nothing in your bags can go on the auction house.")
+end
+local function PostFromBag(item)
+	if not (item and item.bag and AuctionHouseFrame) then return end
+	local loc = ItemLocation:CreateFromBagAndSlot(item.bag, item.slot)
+	if not (C_Item.DoesItemExist(loc)) then PA.RefreshBagsTab(); return end
+	-- (the game's own sell panel: it picks the commodity or the item version and asks the auction house for prices)
+	if AuctionHouseFrame.SetPostItem then pcall(AuctionHouseFrame.SetPostItem, AuctionHouseFrame, loc)
+	else
+		C_Container.PickupContainerItem(item.bag, item.slot)
+		local f = AuctionHouseFrame.CommoditiesSellFrame
+		if f and f:IsShown() and f.ItemDisplay and f.ItemDisplay.ItemButton then f.ItemDisplay.ItemButton:Click() end
+		ClearCursor()
+	end
+end
+local function BuildBags(p)
+	local RW = W - 20
+	bagsTab.list = PA.List(p, RW, 20, 16, { { RW - 130, "LEFT", "Item", sort = "asc" }, { 50, "RIGHT", "Have", sort = "desc" }, { 80, "RIGHT", "Auction", sort = "desc" } },
+		function(item) PostFromBag(item) end)
+	bagsTab.list:SetPoint("TOPLEFT", 10, -22)
+	bagsTab.status = PA.Label(p, "", "GameFontDisableSmall")
+	bagsTab.status:SetPoint("TOPLEFT", bagsTab.list, "BOTTOMLEFT", 0, -18); bagsTab.status:SetWidth(RW); bagsTab.status:SetJustifyH("LEFT")
+	p.OnOpen = PA.RefreshBagsTab
+	local f = CreateFrame("Frame", nil, p)
+	f:RegisterEvent("BAG_UPDATE_DELAYED")
+	f:SetScript("OnEvent", function() if p:IsVisible() then PA.RefreshBagsTab() end end)
+end
+
 ---------------------------------------------------------------- build
 local function Build()
 	if panel or not AuctionHouseFrame then return end
@@ -599,14 +661,14 @@ local function Build()
 	local opt = PA.Btn(panel, "Options", 64, 18); opt:SetPoint("TOPRIGHT", -28, -6)
 	opt:SetScript("OnClick", function() if PA.OpenOptions then PA.OpenOptions() end end)
 	local x = 8
-	for _, t in ipairs({ { "shop", "Shopping" }, { "undercut", "Undercut" }, { "deals", "Deals" }, { "crates", "Crates" }, { "writs", "Writs" } }) do
-		local b = PA.Btn(panel, t[2], 78, 22); b:SetPoint("TOPLEFT", x, -28); x = x + 81
+	for _, t in ipairs({ { "shop", "Shopping" }, { "bags", "Sell" }, { "undercut", "Undercut" }, { "deals", "Deals" }, { "crates", "Crates" }, { "writs", "Writs" } }) do
+		local b = PA.Btn(panel, t[2], 66, 22); b:SetPoint("TOPLEFT", x, -28); x = x + 68
 		b:SetScript("OnClick", function() Show(t[1]) end)
 		tabs[t[1]] = b
 		local pg = CreateFrame("Frame", nil, panel); pg:SetPoint("TOPLEFT", 0, -54); pg:SetPoint("BOTTOMRIGHT", 0, 40); pg:Hide()
 		pages[t[1]] = pg
 	end
-	BuildShop(pages.shop); BuildUndercut(pages.undercut); BuildDeals(pages.deals)
+	BuildShop(pages.shop); BuildBags(pages.bags); BuildUndercut(pages.undercut); BuildDeals(pages.deals)
 	if PA.BuildCrates then PA.BuildCrates(pages.crates) end -- Waylaid.lua
 	if PA.BuildWrits then PA.BuildWrits(pages.writs) end -- Writs.lua
 	-- full scan, along the bottom

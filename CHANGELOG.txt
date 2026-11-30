@@ -1,5 +1,9 @@
 Pint's Auctions - Changelog
 
+v1.2.17
+- WoW Forever: a Sell tab in the side panel - everything in your bags that can go on the auction house, with how many
+  you have and its auction price (most valuable first). Click one to load it into the auction house's Sell tab.
+
 v1.2.16
 - Item tooltips: "Vendor, buy" - what a vendor sells the item for (prices seen at vendors you've visited, or Pint's
   Professions' known list), for anything vendors sell. The old "Vendor" line (what a vendor pays you) is now
