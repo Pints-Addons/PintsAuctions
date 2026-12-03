@@ -579,3 +579,40 @@ function PA.AuctionatorOff()
 	pcall(off, "Auctionator")
 	Print("Auctionator switched off - /reload to finish.")
 end
+
+---------------------------------------------------------------- opening the auction house: offer a full scan
+-- When the auction house opens and a full scan is allowed (the game allows one every 15 minutes), a box asks: Full scan
+-- now, or Not now. Prices are kept per realm and faction, so one scan serves every character of that faction on the
+-- realm. /pah askscan turns the question off or on.
+local function Ago(t)
+	if not t then return "never" end
+	local s = time() - t
+	if s < 3600 then return math.floor(s / 60) .. " min ago" end
+	if s < 86400 then return math.floor(s / 3600) .. " h ago" end
+	return math.floor(s / 86400) .. " days ago"
+end
+StaticPopupDialogs["PINTSAUCTIONS_ASKSCAN"] = {
+	text = "Pint's Auctions\n\nRun a full scan of the auction house?\n(last one: %s - it takes a minute and prices every item for all your characters on this realm and faction)",
+	button1 = "Full scan", button2 = "Not now",
+	OnAccept = function() if PA.FullScan then PA.FullScan() end end,
+	timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+local ask = CreateFrame("Frame")
+for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do pcall(ask.RegisterEvent, ask, e) end
+ask:SetScript("OnEvent", function(_, e)
+	if e == "AUCTION_HOUSE_CLOSED" then StaticPopup_Hide("PINTSAUCTIONS_ASKSCAN"); return end
+	if not PA.db or PA.db.askScan == false then return end
+	-- (a moment after opening: the auction house has to be ready before it allows the scan)
+	C_Timer.After(1, function()
+		if PA.scanning then return end
+		local wait = PA.FullScanWait and PA.FullScanWait() or 0
+		if wait > 0 then return end
+		local open = (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown())
+		if not open then return end
+		StaticPopup_Show("PINTSAUCTIONS_ASKSCAN", Ago(PA.db.lastAll and PA.db.lastAll[PA.RF()]))
+	end)
+end)
+function PA.ToggleAskScan()
+	PA.db.askScan = (PA.db.askScan == false)
+	Print("asking for a full scan when the auction house opens: " .. (PA.db.askScan and "on." or "off."))
+end

@@ -210,11 +210,12 @@ SlashCmdList.PINTSAUCTIONS = function(msg)
 	elseif msg == "lists" then local n = PA.AddStarterLists(true); Print(n > 0 and ("added back " .. n .. " starter shopping list" .. (n == 1 and "" or "s") .. ".") or "all the starter shopping lists are already there.")
 	elseif msg == "shop" then if PA.ToggleLists then PA.ToggleLists() end
 	elseif msg == "scan" then PA.FullScan()
+	elseif msg == "askscan" then PA.ToggleAskScan()
 	elseif msg == "minimap" then PA.ToggleMinimap()
 	elseif msg == "debug" then S().debug = not S().debug; Print("debug " .. (S().debug and "on" or "off"))
 	elseif msg == "options" or msg == "" then if PA.OpenOptions then PA.OpenOptions() end
 	else
-		Print("/pah - options   /pah scan - full scan (at the auction house)   /pah minimap - hide or show the minimap button")
+		Print("/pah - options   /pah scan - full scan (at the auction house)   /pah askscan - stop or start asking when it opens   /pah minimap - hide or show the minimap button")
 		Print("At the auction house: the Shopping, Selling, Cancelling and Pint's tabs are along the bottom of the auction window.")
 	end
 end

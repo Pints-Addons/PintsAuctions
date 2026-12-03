@@ -1,5 +1,10 @@
 Pint's Auctions - Changelog
 
+v1.2.18
+- Opening the auction house, when a full scan is allowed (every 15 minutes): a box asks "Full scan" or "Not now", with
+  how long ago the last one was. Prices are kept per realm and faction, so one scan serves all your characters of that
+  faction there. /pah askscan turns the question off or on.
+
 v1.2.17
 - WoW Forever: a Sell tab in the side panel - everything in your bags that can go on the auction house, with how many
   you have and its auction price (most valuable first). Click one to load it into the auction house's Sell tab.
