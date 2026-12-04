@@ -591,26 +591,44 @@ local function Ago(t)
 	if s < 86400 then return math.floor(s / 3600) .. " h ago" end
 	return math.floor(s / 86400) .. " days ago"
 end
-StaticPopupDialogs["PINTSAUCTIONS_ASKSCAN"] = {
-	text = "Pint's Auctions\n\nRun a full scan of the auction house?\n(last one: %s - it takes a minute and prices every item for all your characters on this realm and faction)",
-	button1 = "Full scan", button2 = "Not now",
-	OnAccept = function() if PA.FullScan then PA.FullScan() end end,
-	timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-}
+-- (our own box, bigger and in the middle of the screen - the game's pop-up sat small at the top, behind the windows)
+local box
+local function AskBox()
+	if box then return box end
+	box = CreateFrame("Frame", "PintsAuctionsAskScan", UIParent, "BackdropTemplate")
+	box:SetSize(460, 190); box:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+	box:SetFrameStrata("FULLSCREEN_DIALOG"); box:SetToplevel(true); box:EnableMouse(true); box:SetClampedToScreen(true)
+	box:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+		tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+	tinsert(UISpecialFrames, "PintsAuctionsAskScan")      -- (Escape closes it)
+	box.title = box:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge"); box.title:SetPoint("TOP", 0, -22)
+	box.title:SetText("Pint's Auctions")
+	box.q = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge"); box.q:SetPoint("TOP", box.title, "BOTTOM", 0, -12)
+	box.q:SetText("Run a full scan of the auction house?")
+	box.sub = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); box.sub:SetPoint("TOP", box.q, "BOTTOM", 0, -8)
+	box.sub:SetWidth(410); box.sub:SetJustifyH("CENTER")
+	local function Btn(text, x, fn)
+		local b = CreateFrame("Button", nil, box, "UIPanelButtonTemplate"); b:SetSize(160, 32); b:SetPoint("BOTTOM", x, 22)
+		b:SetText(text); b:SetNormalFontObject("GameFontNormalLarge"); b:SetHighlightFontObject("GameFontHighlightLarge")
+		b:SetScript("OnClick", function() box:Hide(); if fn then fn() end end)
+		return b
+	end
+	box.yes = Btn("Full scan", -90, function() if PA.FullScan then PA.FullScan() end end)
+	box.no = Btn("Not now", 90)
+	box:Hide()
+	return box
+end
 local ask = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do pcall(ask.RegisterEvent, ask, e) end
 ask:SetScript("OnEvent", function(_, e)
-	if e == "AUCTION_HOUSE_CLOSED" then StaticPopup_Hide("PINTSAUCTIONS_ASKSCAN"); return end
+	if e == "AUCTION_HOUSE_CLOSED" then if box then box:Hide() end; return end
 	if not PA.db or PA.db.askScan == false then return end
-	-- (a moment after opening: the auction house has to be ready before it allows the scan)
-	C_Timer.After(1, function()
-		if PA.scanning then return end
-		local wait = PA.FullScanWait and PA.FullScanWait() or 0
-		if wait > 0 then return end
-		local open = (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown())
-		if not open then return end
-		StaticPopup_Show("PINTSAUCTIONS_ASKSCAN", Ago(PA.db.lastAll and PA.db.lastAll[PA.RF()]))
-	end)
+	if PA.scanning then return end
+	if (PA.FullScanWait and PA.FullScanWait() or 0) > 0 then return end
+	-- (straight away: whether a scan is allowed is our own 15-minute timer, so there's nothing to wait for)
+	local b = AskBox()
+	b.sub:SetText(("Last one: %s. It takes a minute and prices every item for all your characters of this faction on this realm."):format(Ago(PA.db.lastAll and PA.db.lastAll[PA.RF()])))
+	b:Show(); b:Raise()
 end)
 function PA.ToggleAskScan()
 	PA.db.askScan = (PA.db.askScan == false)
