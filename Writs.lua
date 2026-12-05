@@ -289,6 +289,11 @@ local END = {
 	[94354] = { "Gorzeeki Wildeyes", "Burning Steppes", 12.4, 31.6 },
 	[94355] = { "Hastings", "Deadwind Pass", 47.2, 75 },
 	[94358] = { "Hermit Ortell", "Silithus", 67, 69.6 },
+	-- (December 2026: from Wowhead's Craftsman's Writs guide and its comments)
+	[94326] = { "Kum'isha the Collector", "Blasted Lands", 51.8, 35.6 },
+	[94337] = { "Hastings", "Deadwind Pass", 47.2, 75 },
+	[94348] = { "Earthcaller Franzahl", "Winterspring", 54.0, 90.4 },
+	[94333] = { "Xizzer Fizzbolt", "Winterspring" },          -- (where in Winterspring isn't known yet)
 }
 PA.WRIT_END = END
 local BY_ITEM = {}
@@ -370,6 +375,60 @@ local function MyRep(w)
 	for _, r in ipairs(w[7] or {}) do if r[1] == want then return r[2] end end
 	return (w[7] and w[7][1] and w[7][1][2]) or 0
 end
+
+---------------------------------------------------------------- the Forged Delivery Receipt (WoW Forever, December 2026)
+-- Once you're Friendly with your commerce faction, its Uncertified Scribe at the faction camp sells a Forged Delivery
+-- Receipt for 15 Merchant's Favor. Used on any EMPTY Waylaid Crate it makes that crate a +50 reputation turn-in at the
+-- camp - so the cheapest empty crate on the auction house plus 15 Favor is 50 reputation, with no travelling.
+local RECEIPT, RECEIPT_REP, RECEIPT_FAVOR = 262902, 50, 15
+local CAMP = { Horde = { "Kurvelk Shadowhoof", "The Barrens", 49.8, 30.0 }, Alliance = { "Dianne Softstep", "Redridge Mountains", 9.2, 76.4 } }
+local function Camp() return CAMP[UnitFactionGroup("player") or ""] or CAMP.Horde end
+PA.WRIT_CAMP = CAMP
+-- Friendly or better with your commerce faction (the receipt is only sold from then)
+local function CampFriendly()
+	local fid = UnitFactionGroup("player") == "Horde" and FACTION_DSL or FACTION_ACA
+	if C_Reputation and C_Reputation.GetFactionDataByID then
+		local ok, d = pcall(C_Reputation.GetFactionDataByID, fid)
+		if ok and d and d.reaction then return d.reaction >= 5 end
+	end
+	if GetFactionInfoByID then local ok, _, _, st = pcall(GetFactionInfoByID, fid); if ok and st then return st >= 5 end end
+	return false
+end
+-- the cheapest empty Waylaid Crate at the last scan: price, the crate
+local function CheapestCrate()
+	local best, bc
+	for _, c in ipairs(PA.WAYLAID or {}) do
+		local p = PA.Price(c[1])
+		if p and p > 0 and (not best or p < best) then best, bc = p, c end
+	end
+	return best, bc
+end
+PA.CheapestCrate = CheapestCrate
+-- in your bags: empty crates and receipts (what you could stamp), and crates already stamped (a crate item this add-on
+-- doesn't know as an empty one, or anything "Forged" that isn't the receipt)
+local function CampCrates()
+	local empty, stamped = 0, 0
+	local known = {}
+	for _, c in ipairs(PA.WAYLAID or {}) do known[c[1]] = true end
+	local CI = C_Container
+	for bag = 0, (NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0) do
+		for slot = 1, (CI and CI.GetContainerNumSlots(bag) or 0) do
+			local info = CI.GetContainerItemInfo(bag, slot)
+			local id = info and info.itemID
+			if id and id ~= RECEIPT then
+				local n = info.stackCount or 1
+				if known[id] then empty = empty + n
+				else
+					local name = GII(id)
+					if name and (name:find("Forged") or (name:find("Waylaid") and not name:find("^Waylaid Crate"))) then stamped = stamped + n end
+				end
+			end
+		end
+	end
+	local receipts = Count(RECEIPT) or 0
+	return stamped, math.min(receipts, empty), receipts, empty
+end
+PA.WritCampCrates = CampCrates
 -- the mailbox: the game doesn't count what's waiting in the mail, so it's read each time the mailbox is open
 -- (and remembered for this character until you next open it)
 -- (Pint's Alts reads the mailbox too: whichever of the two looked last is used, so mail you checked before this
@@ -542,6 +601,31 @@ end
 local function Rows(flt)
 	local filter = flt or filter
 	local data, n = {}, 0
+	-- the crate route, beside the writs: an empty crate + a receipt = 50 reputation at the camp (on the Writs page's
+	-- For sale, All and Not done today lists)
+	if not flt and (filter == "sale" or filter == "all" or filter == "fresh") then
+		local cp, crate = CheapestCrate()
+		local friendly = CampFriendly()
+		local cm = Camp()
+		local per = cp and cp * 100 / RECEIPT_REP
+		data[#data + 1] = {
+			(friendly and "|cffffd200" or "|cff808080") .. "Empty crate + Forged Receipt|r" .. (friendly and "" or " |cff808080(needs Friendly)|r"),
+			"|cffd0d0d0" .. cm[2] .. "|r",
+			cp and PA.Money(cp, true) or "|cff888888?|r",
+			"|cffd0d0d0" .. RECEIPT_FAVOR .. " favor|r",
+			cp and PA.Money(cp, true) or "|cff888888?|r",
+			tostring(RECEIPT_REP),
+			per and PA.Money(per, true) or "|cff888888?|r",
+			texture = (crate and select(10, GII(crate[1]))) or 132763, key = "crate-receipt", crate = crate, dim = not friendly,
+			sk = { "~", cm[2], cp or math.huge, 0, cp or math.huge, RECEIPT_REP, per or math.huge },
+			tip = "The crate route (WoW Forever)\nOnce you're Friendly, " .. cm[1] .. " (the Uncertified Scribe at your faction camp, " .. cm[2]
+				.. (" %.1f, %.1f"):format(cm[3], cm[4]) .. ") sells a Forged Delivery Receipt for " .. RECEIPT_FAVOR .. " Merchant's Favor."
+				.. "\nUse it on any EMPTY Waylaid Crate and hand the crate in at the camp for " .. RECEIPT_REP .. " reputation - any crate will do, so buy the cheapest."
+				.. "\n\nCheapest empty crate at the last scan: " .. (cp and (PA.Money(cp) .. (crate and (" (" .. crate[2] .. ")") or "")) or "no price yet - Scan writs")
+				.. "\nPer 100 reputation: two crates" .. (per and (", " .. PA.Money(per)) or "") .. " and " .. (RECEIPT_FAVOR * 2) .. " Merchant's Favor"
+				.. (friendly and "" or "\n\n|cffff8040You're not Friendly yet - writs are the way there.|r") }
+		n = n + 1
+	end
 	for _, w in ipairs(WRITS) do
 		local wp, wpT = PA.Price(w[2])
 		local ip, ipT, ipNone = PA.Price(w[4])
@@ -586,7 +670,9 @@ local function Refresh()
 	list:Set(data, true)
 	local nd = 0
 	for _, w in ipairs(WRITS) do if DoneToday(w[1]) then nd = nd + 1 end end
-	status:SetText(("%d writ%s%s. Prices from the last scan; Scan writs to update. Cost per 100 reputation counts the writ and the item."):format(n, n == 1 and "" or "s",
+	local hasCrate = (filter == "sale" or filter == "all" or filter == "fresh")
+	if hasCrate then n = n - 1 end
+	status:SetText(("%d writ%s%s. Prices from the last scan; Scan writs to update. Cost per 100 reputation counts the writ and the item (the crate route: two empty crates and 30 Merchant's Favor)."):format(n, n == 1 and "" or "s",
 		nd > 0 and ((filter == "fresh" and " (%d done today hidden)" or " (%d done today, greyed)"):format(nd)) or ""))
 end
 PA.RefreshWrits = function() Refresh(); if PA.DrawWritsPane then PA.DrawWritsPane() end end
@@ -676,6 +762,14 @@ local function Stops()
 				unknown[#unknown + 1] = w
 			end
 		end
+	end
+	-- the camp: crates stamped with a Forged Delivery Receipt (and ones you could stamp now) are handed in there
+	local stamped, canStamp = CampCrates()
+	if stamped + canStamp > 0 then
+		local cm = Camp()
+		local st = { key = "camp", npc = cm[1], zone = cm[2], x = cm[3], y = cm[4], writs = {}, camp = { stamped = stamped, stamp = canStamp } }
+		st.cont, st.wx, st.wy = World(MapAt(cm[2]), cm[3], cm[4])
+		stops[#stops + 1] = st
 	end
 	return stops, unknown, done
 end
@@ -878,6 +972,10 @@ local function DrawRoute(t, top, w)
 		local cont = Continent(s.zone)
 		if cont and cont ~= lastCont then lines[#lines + 1] = { text = "|cffffffff" .. cont .. "|r", big = true }; lastCont = cont end
 		lines[#lines + 1] = { text = ("|cffffd200%d. %s|r  |cffb0b0b0%s %.0f, %.0f|r"):format(i, s.zone, s.npc, s.x, s.y), stop = s, first = (i == 1) }
+		if s.camp then
+			if s.camp.stamped > 0 then lines[#lines + 1] = { text = ("     |cff40e040%d crate%s with a receipt +%d|r"):format(s.camp.stamped, s.camp.stamped == 1 and "" or "s", s.camp.stamped * RECEIPT_REP), stop = s } end
+			if s.camp.stamp > 0 then lines[#lines + 1] = { text = ("     |cffff8040%d empty crate%s to stamp first|r |cffb0b0b0(use a Forged Delivery Receipt on each)|r"):format(s.camp.stamp, s.camp.stamp == 1 and "" or "s"), stop = s } end
+		end
 		for _, w in ipairs(s.writs) do
 			local bags = ItemBags(w[4])
 			-- the name in the colour of the reputation it gives (like item quality: 75 green, 125 blue, 200 purple)
@@ -900,6 +998,7 @@ local function DrawRoute(t, top, w)
 	-- one wait for later days, so they're counted apart, not added to today's total)
 	local total, later, nw = 0, 0, 0
 	for _, st in ipairs(route) do
+		if st.camp then total = total + (st.camp.stamped + st.camp.stamp) * RECEIPT_REP end
 		for _, w in ipairs(st.writs) do
 			nw = nw + 1
 			total = total + MyRep(w)
@@ -918,11 +1017,25 @@ local function DrawRoute(t, top, w)
 			b.font = { b.fs:GetFont() }
 			-- the big ? for a writ taken as a quest
 			b.q = b:CreateFontString(nil, "OVERLAY"); b.q:SetFont(STANDARD_TEXT_FONT, 17, "OUTLINE"); b.q:SetPoint("LEFT", 6, 0); b.q:SetText("?")
-			b:SetScript("OnClick", function(self) if self.stop and self.stop.writs[1] then PA.WritWaypoint(self.stop.writs[1]) end end)
+			b:SetScript("OnClick", function(self)
+				local st = self.stop
+				if st and st.camp then
+					local m = MapID(st.zone)
+					if m and C_Map.SetUserWaypoint and UiMapPoint then
+						C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(m, st.x / 100, st.y / 100))
+						if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
+						PA.Print(("map pin set: %s - %s (%.1f, %.1f)."):format(st.npc, st.zone, st.x, st.y))
+					end
+				elseif st and st.writs[1] then PA.WritWaypoint(st.writs[1]) end
+			end)
 			b:SetScript("OnEnter", function(self)
 				if not self.stop then return end
 				GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:AddLine(self.stop.npc .. " - " .. self.stop.zone)
 				for _, w in ipairs(self.stop.writs) do GameTooltip:AddDoubleLine(w[3], ("%d %s (have %d)"):format(w[5], w[6], ItemHave(w[4])), 1, 1, 1, 0.8, 0.8, 0.8) end
+				if self.stop.camp then
+					GameTooltip:AddLine(("Crates with a Forged Delivery Receipt: %d, each +%d reputation"):format(self.stop.camp.stamped, RECEIPT_REP), 1, 1, 1)
+					if self.stop.camp.stamp > 0 then GameTooltip:AddLine(("Empty crates you can stamp now: %d"):format(self.stop.camp.stamp), 1, 0.6, 0.3) end
+				end
 				GameTooltip:AddLine("Click: map pin", 0.6, 0.8, 1); GameTooltip:Show()
 			end)
 			b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1164,6 +1277,15 @@ function PA.BuildWrits(p)
 				for _, w in ipairs(WRITS) do if not onSale[w[2]] then PA.RecordNone(tostring(w[2])) end end
 			end
 			for _, w in ipairs(WRITS) do if Have(w[2]) > 0 then listed[#listed + 1] = w end end
+			-- (and every empty Waylaid Crate, for the crate + receipt route)
+			PA.Browse({ text = "Waylaid Crate" }, function(cres)
+				local ids = {}
+				for _, c in ipairs(PA.WAYLAID or {}) do ids[c[1]] = true end
+				for _, r in ipairs(cres or {}) do
+					if ids[r.itemKey.itemID] and r.minPrice and r.minPrice > 0 then PA.Record(tostring(r.itemKey.itemID), r.minPrice) end
+				end
+				Refresh()
+			end)
 			-- then what each listed writ asks for (each item once)
 			local seen, todo = {}, {}
 			for _, w in ipairs(listed) do if not seen[w[4]] then seen[w[4]] = true; todo[#todo + 1] = w end end
@@ -1197,11 +1319,21 @@ function PA.BuildWrits(p)
 	local bw = PA.Btn(p, "Buy writ", 90, 22); bw:SetPoint("TOPLEFT", list, "BOTTOMLEFT", 0, -16)
 	bw:SetScript("OnClick", function()
 		local it = list.selected; if not it then PA.Print("pick a writ first."); return end
+		if it.key == "crate-receipt" then
+			if it.crate and PA.OpenInBuy then PA.OpenInBuy(C_AuctionHouse.MakeItemKey(it.crate[1]), "Waylaid Crate: " .. it.crate[2])
+			else PA.Print("no crate price yet - Scan writs first.") end
+			return
+		end
 		if PA.OpenInBuy then PA.OpenInBuy(C_AuctionHouse.MakeItemKey(it.writ[2]), "Craftsman's Writ: " .. it.writ[3]) end
 	end)
 	local bi = PA.Btn(p, "Buy item", 90, 22); bi:SetPoint("LEFT", bw, "RIGHT", 6, 0)
 	bi:SetScript("OnClick", function()
 		local it = list.selected; if not it then PA.Print("pick a writ first."); return end
+		if it.key == "crate-receipt" then
+			local cm = Camp()
+			PA.Print(("the Forged Delivery Receipt is sold by %s (%s %.1f, %.1f) for %d Merchant's Favor, once you're Friendly."):format(cm[1], cm[2], cm[3], cm[4], RECEIPT_FAVOR))
+			return
+		end
 		local w = it.writ
 		if PA.OpenInBuy then PA.OpenInBuy(C_AuctionHouse.MakeItemKey(w[4]), w[6]) end
 		PA.Print(("%s asks for %d %s (you have %d)."):format(w[3], w[5], w[6], ItemHave(w[4])))

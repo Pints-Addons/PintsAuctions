@@ -1,5 +1,16 @@
 Pint's Auctions - Changelog
 
+v1.2.20
+- Writs: the Forged Delivery Receipt route. Once you're Friendly with your commerce faction, the Uncertified Scribe at
+  its camp (Kurvelk Shadowhoof, the Barrens; Dianne Softstep, Redridge Mountains) sells a receipt for 15 Merchant's
+  Favor; on any empty Waylaid Crate it makes a +50 reputation turn-in at the camp. The Writs list has a row for it -
+  the cheapest empty crate at the last scan and its cost per 100 reputation, beside every writ's - and Buy opens that
+  crate. Scan writs prices the empty crates too.
+- Writ route: the faction camp is a stop when you carry crates with a receipt (or receipts and empty crates still to
+  stamp), with their reputation in the route's total.
+- Writ turn-ins added from Wowhead's writ guide: Radiant Belt (Kum'isha the Collector), Gnomish Alarm-O-Bot
+  (Hastings), Chimeric Vest (Earthcaller Franzahl) and Ebon Shiv (Xizzer Fizzbolt, Winterspring - spot not known yet).
+
 v1.2.19
 - The full scan question when the auction house opens is a larger box in the middle of the screen, in front of the
   auction house windows, and it comes up straight away instead of a second later.
