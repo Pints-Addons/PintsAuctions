@@ -739,7 +739,7 @@ end
 
 ---------------------------------------------------------------- your auctions: what's sold and what's still listed
 -- A line at the bottom of Blizzard's Auctions tab: how many of your auctions sold and for how much (the gold on its
--- way by mail), and how many are still up and what they'd bring.
+-- way by mail), how many are still up and what they'd bring, and the two together if everything sells.
 do
 	local line
 	local SOLD = Enum and Enum.AuctionStatus and Enum.AuctionStatus.Sold or 1
@@ -757,11 +757,16 @@ do
 			if a then
 				local q = a.quantity or 1
 				local v = a.buyoutAmount or a.bidAmount or 0
+				-- (a sold one's amount is what's coming by mail, the whole lot; a listed one's buyout is the price of ONE - 24
+				-- Rugged Leather at 14s 95c each is 3g 58s 80c, not 14s 95c)
 				if a.status == SOLD then sA = sA + 1; sN = sN + q; sG = sG + v
-				else lA = lA + 1; lN = lN + q; lG = lG + v end
+				else lA = lA + 1; lN = lN + q; lG = lG + v * q end
 			end
 		end
-		line:SetText(("|cff40ff40Sold:|r %d (%d auctions)  %s     |cffffd100Listed:|r %d (%d auctions)  %s"):format(sN, sA, Money(sG), lN, lA, Money(lG)))
+		-- and a third: what you'd have if everything still up sells too (the sold gold, plus the listed after the auction
+		-- house's 5% cut)
+		local all = sG + math.floor(lG * 0.95)
+		line:SetText(("|cff40ff40Sold:|r %d (%d auctions)  %s     |cffffd100Listed:|r %d (%d auctions)  %s     |cff66ccffIf all sells:|r %s"):format(sN, sA, Money(sG), lN, lA, Money(lG), Money(all)))
 	end
 	local t = CreateFrame("Frame")
 	for _, e in ipairs({ "OWNED_AUCTIONS_UPDATED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_CANCELED" }) do pcall(t.RegisterEvent, t, e) end

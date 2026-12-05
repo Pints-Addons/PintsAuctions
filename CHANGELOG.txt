@@ -1,5 +1,14 @@
 Pint's Auctions - Changelog
 
+v1.2.21
+- Auctions tab: the line at the bottom has a third total - "If all sells": the gold from what's sold plus what's still
+  listed would bring after the auction house's 5% cut.
+- Auctions tab: the Listed total counts every piece of a stack - its buyout price is for one (24 Rugged Leather at
+  14s 95c each were counted as 14s 95c).
+- Item tooltips: the auction price from the latest scan, then the average of each day's lowest price over the last 3
+  days, the last 7 days and all time (with how many days it's from when there are fewer), in place of the one "usual"
+  price. The all-time average starts from the month of prices already saved and grows from there.
+
 v1.2.20
 - Writs: the Forged Delivery Receipt route. Once you're Friendly with your commerce faction, the Uncertified Scribe at
   its camp (Kurvelk Shadowhoof, the Barrens; Dianne Softstep, Redridge Mountains) sells a receipt for 15 Merchant's

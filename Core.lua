@@ -159,7 +159,16 @@ function PA.Record(key, unit)
 	e.l = unit            -- the lowest at the latest look (the day's low stays in e.m and the history)
 	e.none = nil
 	e.h = e.h or {}
-	e.h[d] = math.min(e.h[d] or unit, unit)
+	-- the all-time average keeps its own running sum of daily lows (the day-by-day list only goes back a month):
+	-- started from that month the first time, then each day's low added in - and corrected if it drops later that day
+	if not e.an then
+		e.as, e.an = 0, 0
+		for _, p in pairs(e.h) do e.as = e.as + p; e.an = e.an + 1 end
+	end
+	local old = e.h[d]
+	local new = math.min(old or unit, unit)
+	if old then e.as = e.as - old + new else e.as = e.as + new; e.an = e.an + 1 end
+	e.h[d] = new
 	for day in pairs(e.h) do if day < d - 30 then e.h[day] = nil end end
 end
 -- searched for and none listed: no price until it's seen again (the last one is kept for the history)
@@ -198,6 +207,21 @@ function PA.Typical(linkOrID)
 	if #v == 0 then return end
 	table.sort(v)
 	return v[math.floor((#v + 1) / 2)]
+end
+-- the average of the daily lows over the last `days` days (today included), and over all time: avg, days it's from
+function PA.Average(linkOrID, days)
+	local key = PA.Key(linkOrID)
+	local s = key and db and db.prices[RF()]
+	local e = s and (s[key] or s[key:match("^(%d+)")])
+	if not e or not e.h then return end
+	if not days then
+		if e.an and e.an > 0 then return math.floor(e.as / e.an + 0.5), e.an end
+		days = 31
+	end
+	local sum, n, d = 0, 0, Today()
+	for day, p in pairs(e.h) do if day > d - days then sum = sum + p; n = n + 1 end end
+	if n == 0 then return end
+	return math.floor(sum / n + 0.5), n
 end
 -- daily lows for the last month, newest first: { {day, price, daysAgo}, ... }
 function PA.History(linkOrID)
@@ -266,11 +290,17 @@ local function ItemTip(tt)
 		local p, t = PA.Price(link)
 		if p then
 			local age = (S.tipAge and t and time() - t > 86400 * 2) and ("|cff888888 (" .. PA.Ago(t) .. ")|r") or ""
-			line("Auction" .. age, p)
+			line("Auction, latest scan" .. age, p)
 		end
+		-- the averages of the daily lows: 3 days, 7 days, and all the time it's been seen (how many days, when short)
 		if S.tipTypical then
-			local ty = PA.Typical(link)
-			if ty and ty ~= p then line("Auction, usual", ty) end
+			local function avg(label, days)
+				local v, n = PA.Average(link, days)
+				if v then line(label .. ((days and n < days) and ("|cff888888 (" .. n .. (n == 1 and " day" or " days") .. ")|r") or (not days and ("|cff888888 (" .. n .. " days)|r") or "")), v) end
+			end
+			avg("Auction, 3-day avg", 3)
+			avg("Auction, 7-day avg", 7)
+			avg("Auction, all-time avg", nil)
 		end
 	end
 	if S.tipVendor then

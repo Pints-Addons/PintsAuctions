@@ -81,7 +81,7 @@ local function Build()
 	-------------------------------------------------- tooltips
 	local t = Page("Tooltips", "Extra lines on item tooltips, everywhere: bags, bank, mail, chat links.")
 	Check(t, "Latest auction price", "tooltip")
-	Check(t, "Usual price (middle of the last two weeks' lows), when it differs", "tipTypical")
+	Check(t, "Average prices: 3 days, 7 days and all time (of each day's lowest)", "tipTypical")
 	Check(t, "Say how old the price is, when it's over two days old", "tipAge")
 	Check(t, "Vendor sell price (hidden at a vendor, which shows its own)", "tipVendor")
 	Check(t, "Only show the whole-stack value while Shift is held", "tipShiftStack")
