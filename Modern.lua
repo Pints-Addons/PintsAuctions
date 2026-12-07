@@ -12,6 +12,7 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local function RF() return PA.RF() end
 local PRICE_SORT = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
 local W = 420
+local SELL_W = 660          -- (the Sell tab is wider: vendor price, difference and the better way to sell)
 
 ---------------------------------------------------------------- helpers
 -- auction prices on the modern auction house: items go in whole silver; commodities can use copper when the realm allows
@@ -103,7 +104,8 @@ q:SetScript("OnUpdate", function()
 		if GetTime() - cur.at > (cur.timeout or 6) then local r = cur; cur = nil; Log("no answer: " .. (r.what or "?")); if r.done then r.done(nil) end end
 		return
 	end
-	if #queue == 0 or not Ready() then return end
+	-- (while a full scan is asked for or being read the auction house doesn't answer searches: they wait)
+	if #queue == 0 or not Ready() or PA.scanning then return end
 	cur = table.remove(queue, 1)
 	cur.at = GetTime()
 	Log("send " .. (cur.what or "?"))
@@ -146,6 +148,7 @@ function PA.FullScan()
 	if PA.scanning then return end
 	local w = PA.FullScanWait()
 	if w > 0 then Print("the auction house allows a full scan every 15 minutes - about " .. math.ceil(w / 60) .. " min to go."); return end
+	if #queue > 0 or cur then PA.rerunList = true end    -- (a shopping list half searched: searched again after)
 	PA.ClearQueue()
 	PA.scanning = "waiting"
 	PA.db.lastAll[RF()] = time()
@@ -191,6 +194,7 @@ reader:SetScript("OnUpdate", function()
 		Print(("full scan done - prices for %d items."):format(n))
 		if PA.OnScanState then PA.OnScanState(("Last full scan: %d items, just now."):format(n)) end
 		if PA.RefreshDeals then PA.RefreshDeals() end
+		if PA.rerunList and PA.RerunList then PA.rerunList = nil; PA.RerunList() end
 		-- (the Writs and Crates tabs show the new prices straight away, not only when next opened)
 		if PA.RefreshWrits then PA.RefreshWrits() end
 		if PA.RefreshCrates then PA.RefreshCrates() end
@@ -273,6 +277,7 @@ end
 local panel, pages, tabs = nil, {}, {}
 local function Show(name)
 	for n, p in pairs(pages) do p:SetShown(n == name) end
+	if panel then panel:SetWidth(name == "bags" and SELL_W or W) end
 	for n, t in pairs(tabs) do if n == name then t:LockHighlight() else t:UnlockHighlight() end end
 	panel.page = name
 	if pages[name].OnOpen then pages[name].OnOpen() end
@@ -323,7 +328,7 @@ local function Browse(term, onDone)
 			AUCTION_HOUSE_BROWSE_RESULTS_UPDATED = function() return #(C.GetBrowseResults() or {}) > 0 end,
 			AUCTION_HOUSE_BROWSE_RESULTS_ADDED = function() return #(C.GetBrowseResults() or {}) > 0 end,
 		},
-		timeout = 3,
+		timeout = 6,
 		done = function(e)
 			local r = C.GetBrowseResults() or {}
 			Log("browse \"" .. (term.text or "") .. "\": " .. #r .. " results")
@@ -367,6 +372,9 @@ local function RunList(terms, title)
 			shop.status:SetText(left > 0 and ("Searching %s... (%d to go)"):format(title, left) or ("%s: %d result%s."):format(title, #shop.rows, #shop.rows == 1 and "" or "s"))
 		end)
 	end
+end
+function PA.RerunList()
+	if shop.list and PA.db.lists[shop.list] then RunList(PA.db.lists[shop.list], shop.list) end
 end
 -- names the game didn't have yet ("item 2840"): filled in as the game sends them
 local nameFix = CreateFrame("Frame")
@@ -591,8 +599,14 @@ function PA.RefreshBagsTab()
 				if not g then
 					local name = GetItemInfo(info.hyperlink) or info.hyperlink:match("%[(.-)%]") or "?"
 					local p = PA.Price(info.hyperlink)
-					g = { PA.QName(name, info.quality), 0, p and Money(p, true) or "|cff666666-|r", texture = info.iconFileID, link = info.hyperlink,
-						bag = bag, slot = slot, key = key, sk = { name, 0, p or 0 } }
+					local best, d, net, v = PA.SellAdvice(info.hyperlink)
+					local col = best == "Auction" and "|cff40ff40" or best == "Vendor" and "|cffffd100" or "|cffcccccc"
+					g = { PA.QName(name, info.quality), 0, p and Money(p, true) or "|cff666666-|r",
+						(v and v > 0) and Money(v, true) or "|cff666666-|r",
+						d and ((d < 0 and "|cffff6060" or "|cff40ff40") .. PA.SignedMoney(d) .. "|r") or "|cff666666-|r",
+						best and (col .. best .. "|r") or "|cff666666-|r",
+						texture = info.iconFileID, link = info.hyperlink,
+						bag = bag, slot = slot, key = key, sk = { name, 0, p or 0, v or 0, d or -math.huge, best or "" } }
 					by[key] = g; data[#data + 1] = g
 				end
 				g[2] = g[2] + (info.stackCount or 1); g.sk[2] = g[2]
@@ -602,7 +616,7 @@ function PA.RefreshBagsTab()
 	end
 	table.sort(data, function(a, b) return (a.sk[3] or 0) > (b.sk[3] or 0) end)
 	bagsTab.list:Set(data)
-	bagsTab.status:SetText(#data > 0 and ("%d things in your bags can be sold here (most valuable first). Click one to put it in the Sell tab."):format(#data)
+	bagsTab.status:SetText(#data > 0 and ("%d things in your bags can be sold here (most valuable first). Click one to put it in the Sell tab. Difference: the auction price after the 5%% cut, less what a vendor pays - Vendor means sell it to a vendor first."):format(#data)
 		or "Nothing in your bags can go on the auction house.")
 end
 local function PostFromBag(item)
@@ -619,8 +633,9 @@ local function PostFromBag(item)
 	end
 end
 local function BuildBags(p)
-	local RW = W - 20
-	bagsTab.list = PA.List(p, RW, 20, 16, { { RW - 130, "LEFT", "Item", sort = "asc" }, { 50, "RIGHT", "Have", sort = "desc" }, { 80, "RIGHT", "Auction", sort = "desc" } },
+	local RW = SELL_W - 20
+	bagsTab.list = PA.List(p, RW, 20, 16, { { RW - 380, "LEFT", "Item", sort = "asc" }, { 50, "RIGHT", "Have", sort = "desc" }, { 80, "RIGHT", "Auction", sort = "desc" },
+		{ 80, "RIGHT", "Vendor", sort = "desc" }, { 95, "RIGHT", "Difference", sort = "desc" }, { 75, "RIGHT", "Best", sort = "asc" } },
 		function(item) PostFromBag(item) end)
 	bagsTab.list:SetPoint("TOPLEFT", 10, -22)
 	bagsTab.status = PA.Label(p, "", "GameFontDisableSmall")

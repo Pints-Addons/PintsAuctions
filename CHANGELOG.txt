@@ -1,5 +1,18 @@
 Pint's Auctions - Changelog
 
+v1.2.22
+- "Best sale" on tooltips (and the Sell tab) uses the 7-day or all-time average when the latest scan didn't have the item
+  listed - it said "Vendor (no auction price)" for things with plenty of auction history.
+- Sell tab (WoW Forever): wider, with three more columns - Vendor (what a vendor pays), Difference (the auction
+  price after the 5% cut, less the vendor price) and Best: Auction, Vendor, or Either when they're within a quarter or
+  a few silver of each other. Sort by any of them.
+- Item tooltips: "Best sale - Auction (+1g 20s over vendor, after the 5% cut)" or "Vendor (auction nets 35s less)",
+  so you can sell to a vendor before mailing things to your auction character.
+- Shopping lists: a list searched while a full scan was going (the BiS recipes list is searched when the auction
+  house opens) came back with only a couple of results - the auction house doesn't answer searches during a full scan.
+  Searches now wait for the scan to finish, a list cut short by a scan is searched again after it, and each search
+  waits longer for a busy auction house to answer.
+
 v1.2.21
 - Auctions tab: the line at the bottom has a third total - "If all sells": the gold from what's sold plus what's still
   listed would bring after the auction house's 5% cut.

@@ -269,6 +269,27 @@ local function BagCount(tt, link)
 		end
 	end
 end
+-- Auction or vendor? For one item: what the auction house nets after its 5% cut, against what a vendor pays.
+-- returns best ("Auction" / "Vendor" / "Either"), difference (net auction - vendor, copper), net, vendor
+-- (Either: within a quarter of each other, or a few silver - a listing that might not sell isn't worth it)
+function PA.SellAdvice(link)
+	if not link then return end
+	local v = select(11, GetItemInfo(link)) or 0
+	-- (no listing in the latest scan: the 7-day, then the all-time, average of the daily lows)
+	local p = PA.Price(link) or (PA.Average and (PA.Average(link, 7) or PA.Average(link, nil)))
+	if not p then if v > 0 then return "Vendor", nil, nil, v end return end
+	local net = math.floor(p * 0.95)
+	if v <= 0 then return "Auction", net, net, 0 end
+	local d = net - v
+	if d <= 0 then return "Vendor", d, net, v end
+	if d < v * 0.25 or d < 500 then return "Either", d, net, v end
+	return "Auction", d, net, v
+end
+-- a signed amount of money: "+1g 20s" / "-35s"
+function PA.SignedMoney(d)
+	if not d then return "" end
+	return (d < 0 and "-" or "+") .. PA.Money(math.abs(d))
+end
 -- recipe tooltips report their item twice: add our lines once
 local tipDone = setmetatable({}, { __mode = "k" })
 local cleared = {}
@@ -301,6 +322,19 @@ local function ItemTip(tt)
 			avg("Auction, 3-day avg", 3)
 			avg("Auction, 7-day avg", 7)
 			avg("Auction, all-time avg", nil)
+		end
+	end
+	-- the better way to sell it - so you can sell to a vendor before mailing it to your auction character
+	if S.tooltip and S.tipAdvice ~= false then
+		local best, d, net, v = PA.SellAdvice(link)
+		if best and (net or 0) + (v or 0) > 0 then
+			local col = best == "Auction" and "|cff40ff40" or best == "Vendor" and "|cffffd100" or "|cffcccccc"
+			local why = (best == "Vendor" and not net) and "no auction price"
+				or (best == "Vendor" and ("auction nets " .. PA.Money(math.abs(d)) .. " less"))
+				or (best == "Auction" and v == 0) and "vendors won't buy it"
+				or (PA.SignedMoney(d) .. " over vendor, after the 5% cut")
+			tt:AddDoubleLine("Best sale", col .. (best == "Either" and "Auction or vendor" or best) .. "|r |cff888888(" .. why .. ")|r", 0.4, 0.8, 1, 1, 1, 1)
+			added = true
 		end
 	end
 	if S.tipVendor then
