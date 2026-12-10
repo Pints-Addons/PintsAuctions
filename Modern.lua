@@ -361,7 +361,7 @@ local function RunList(terms, title)
 				local cheap = typical and r.minPrice and r.minPrice < typical * 0.85
 				shop.rows[#shop.rows + 1] = { PA.QName(name, qual), (cheap and "|cff40ff40" or "") .. Money(r.minPrice, true) .. (cheap and "|r" or ""), r.totalQuantity or "",
 					texture = icon, name = name, itemKey = r.itemKey, result = r, sk = { name, r.minPrice or 0, r.totalQuantity or 0 },
-					tip = (name or "") .. "\nLowest " .. Money(r.minPrice) .. (typical and ("\nUsual " .. Money(typical)) or "") .. "\n\nClick to see the auctions in the Buy tab.",
+					tip = (name or "") .. "\nLowest " .. Money(r.minPrice) .. (typical and ("\nUsual " .. Money(typical)) or "") .. "\n\nClick to see the auctions in the Buy tab.", tipItem = r.itemKey.itemID, srcItem = r.itemKey.itemID,
 					want = unknown and want or nil }
 				end
 			end

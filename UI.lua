@@ -121,7 +121,22 @@ local function List(parent, w, rows, rowH, cols, onClick, noIcon)
 			local it = self.item
 			if it and it.link then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink(it.link); GameTooltip:Show()
 			elseif it and it.tip then
-				GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(it.tip, 1, 1, 1, true); GameTooltip:Show()
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(it.tip, 1, 1, 1, true)
+				-- a recipe: where it comes from - which mob drops it, which vendor sells it (Recipe Sources)
+				local W = it.srcItem and RecipeSourcesAPI and RecipeSourcesAPI.WhereItem
+				local ok, lines = false, nil
+				if W then ok, lines = pcall(W, it.srcItem) end
+				if ok and type(lines) == "table" and #lines > 0 then
+					GameTooltip:AddLine(" ")
+					GameTooltip:AddLine("Where to get it", 1, 0.82, 0)
+					local KC = { drop = { 1, 0.5, 0.4 }, vendor = { 0.4, 1, 0.4 }, quest = { 1, 1, 0.4 }, trainer = { 0.6, 0.8, 1 } }
+					for i, l in ipairs(lines) do
+						if i > 6 then GameTooltip:AddLine(("...and %d more (Profession Book)"):format(#lines - 6), 0.6, 0.6, 0.6); break end
+						local c = KC[l.kind] or { 0.85, 0.85, 0.85 }
+						GameTooltip:AddLine(l.text, c[1], c[2], c[3], true)
+					end
+				end
+				GameTooltip:Show()
 				if it.tipItem then PA.ShowItemBeside(it.tipItem) end
 			end
 		end)
