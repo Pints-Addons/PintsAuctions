@@ -1,5 +1,8 @@
 Pint's Auctions - Changelog
 
+v1.2.24
+- Sell tab: items in the reagent bag are listed too (WoW Forever) - they were left out.
+
 v1.2.23
 - Shopping: a recipe's tooltip says where it comes from - the mob that drops it (with the chance and where), the
   vendor that sells it, the quest or trainer (with Recipe Sources).

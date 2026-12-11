@@ -590,7 +590,7 @@ end
 function PA.RefreshBagsTab()
 	if not bagsTab.list then return end
 	local by, data = {}, {}
-	for bag = 0, 4 do
+	for bag = 0, (NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0) do   -- (the reagent bag too, on clients that have one)
 		for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
 			local info = C_Container.GetContainerItemInfo(bag, slot)
 			if info and info.hyperlink and not IsBoundAt(bag, slot, info) and (info.quality or 1) > 0 then

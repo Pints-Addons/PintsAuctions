@@ -26,7 +26,7 @@ end
 local function ScanBags()
 	local by, out = {}, {}
 	local NumSlots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
-	for bag = 0, 4 do
+	for bag = 0, (NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0) do   -- (the reagent bag too, on clients that have one)
 		for slot = 1, (NumSlots(bag) or 0) do
 			local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(bag, slot)
 			if info and info.hyperlink and not IsBound(bag, slot, info) then
