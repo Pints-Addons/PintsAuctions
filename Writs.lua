@@ -2,7 +2,9 @@
 -- get what it asks for (counting what you already have), the total, the reputation it gives (Azeroth Commerce Authority
 -- or Durotar Supply and Logistics - yours) and what 100 reputation costs that way. Scan writs: one search finds every
 -- writ for sale, then each listed writ's item is priced. Buy buttons open the writ, or its item, in the Buy view.
--- Writs, what they ask for and their reputation: Wowhead's WoW Forever database (November 2026).
+-- Writs, what they ask for and their reputation: Wowhead's WoW Forever database (November 2026), with the December 8 2026
+-- hotfix: writs are one-time quests now, reputation 175 / 225 / 300 (was 75 / 125 / 200), bigger coin pouches, and
+-- Expert writs need level 20, Artisan writs level 35.
 local ADDON, NS = ...
 local PA = NS.PA
 if not (PA and C_AuctionHouse) or QueryAuctionItems then return end
@@ -11,156 +13,156 @@ local Count = (C_Item and C_Item.GetItemCount) or GetItemCount
 
 -- { writ quest, writ item, name, item it asks for, how many, its name, { { faction, reputation }, ... }, coin pouch (copper, about) }
 local WRITS = {
-	{ 94004, 264011, "Elixir of Ogre's Strength", 3391, 1, "Elixir of Ogre's Strength", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94212, 264012, "Elixir of Wisdom", 3383, 1, "Elixir of Wisdom", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94213, 264013, "Lesser Mana Potion", 3385, 1, "Lesser Mana Potion", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94214, 264014, "Shadow Protection Potion", 6048, 1, "Shadow Protection Potion", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94215, 264015, "Free Action Potion", 5634, 1, "Free Action Potion", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94216, 264016, "Elixir of Lesser Agility", 3390, 1, "Elixir of Lesser Agility", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94217, 264017, "Lesser Troll's Blood Elixir", 3388, 1, "Lesser Troll's Blood Elixir", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94218, 264018, "Elixir of Defense", 8951, 1, "Elixir of Defense", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94219, 264019, "Draught of Water Breathing", 5996, 1, "Draught of Water Breathing", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94220, 264020, "Pearl-Handled Dagger", 5540, 1, "Pearl-Handled Dagger", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94221, 264021, "Golden Rod", 11128, 1, "Golden Rod", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94222, 264022, "Iridescent Hammer", 5541, 1, "Iridescent Hammer", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94223, 264023, "Silver Skeleton Key", 15869, 1, "Silver Skeleton Key", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94224, 264024, "Heavy Bronze Mace", 3491, 1, "Heavy Bronze Mace", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94225, 264025, "Rough Bronze Leggings", 2865, 1, "Rough Bronze Leggings", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94226, 264026, "Green Iron Gauntlets", 3485, 1, "Green Iron Gauntlets", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94227, 264027, "Big Bronze Knife", 3848, 1, "Big Bronze Knife", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94228, 264028, "Green Iron Boots", 3484, 1, "Green Iron Boots", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94229, 264029, "Ornate Spyglass", 5507, 1, "Ornate Spyglass", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94230, 264030, "Explosive Sheep", 4384, 1, "Explosive Sheep", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94231, 264031, "Moonsight Rifle", 4383, 1, "Moonsight Rifle", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94232, 264032, "Minor Recombobulator", 4381, 1, "Minor Recombobulator", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94233, 264033, "Practice Lock", 6712, 1, "Practice Lock", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94234, 264034, "Shadow Goggles", 4373, 1, "Shadow Goggles", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94235, 264035, "Gnomish Universal Remote", 7506, 1, "Gnomish Universal Remote", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94236, 264036, "Big Bronze Bomb", 4380, 1, "Big Bronze Bomb", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94237, 264037, "Crafted Solid Shot", 8069, 200, "Crafted Solid Shot", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94238, 264038, "Heavy Leather Ball", 18662, 1, "Heavy Leather Ball", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94239, 264039, "Fine Leather Pants", 5958, 1, "Fine Leather Pants", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94240, 264040, "Herbalist's Gloves", 7349, 1, "Herbalist's Gloves", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94241, 264041, "Dark Leather Tunic", 2317, 1, "Dark Leather Tunic", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94242, 264042, "Pilferer's Gloves", 7358, 1, "Pilferer's Gloves", { { 2586, 75 }, { 2587, 75 } }, 0 },
-	{ 94243, 264043, "Heavy Quiver", 7371, 1, "Heavy Quiver", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94244, 264044, "Dark Leather Shoulders", 4252, 1, "Dark Leather Shoulders", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94245, 264045, "Barbaric Gloves", 4254, 1, "Barbaric Gloves", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94246, 264046, "Red Whelp Gloves", 7284, 1, "Red Whelp Gloves", { { 2586, 75 }, { 2587, 75 } }, 0 },
-	{ 94247, 264047, "Lesser Wizard's Robe", 5766, 1, "Lesser Wizard's Robe", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94248, 264048, "Blue Overalls", 6263, 1, "Blue Overalls", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94249, 264049, "Azure Silk Hood", 7048, 1, "Azure Silk Hood", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94250, 264050, "Small Silk Pack", 4245, 1, "Small Silk Pack", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94251, 264051, "Phoenix Pants", 4317, 1, "Phoenix Pants", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94252, 264052, "Red Woolen Boots", 4313, 1, "Red Woolen Boots", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94253, 264053, "Colorful Kilt", 10048, 1, "Colorful Kilt", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94254, 264054, "Greater Adept's Robe", 6264, 1, "Greater Adept's Robe", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94255, 264055, "Spider Silk Slippers", 4321, 1, "Spider Silk Slippers", { { 2586, 75 }, { 2587, 75 } }, 3471 },
-	{ 94256, 264056, "Frost Protection Potion", 6050, 1, "Frost Protection Potion", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94257, 264057, "Lesser Invisibility Potion", 3823, 1, "Lesser Invisibility Potion", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94258, 264058, "Lesser Stoneshield Potion", 4623, 1, "Lesser Stoneshield Potion", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94259, 264059, "Nature Protection Potion", 6052, 1, "Nature Protection Potion", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94260, 264060, "Catseye Draught", 10592, 1, "Catseye Draught", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94261, 264061, "Great Rage Potion", 5633, 1, "Great Rage Potion", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94262, 264062, "Mana Potion", 3827, 1, "Mana Potion", { { 2586, 75 }, { 2587, 75 } }, 7536 },
-	{ 94263, 264063, "Fire Protection Potion", 6049, 1, "Fire Protection Potion", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94264, 264064, "Shadow Oil", 3824, 1, "Shadow Oil", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94265, 264065, "Goblin Rocket Fuel", 9061, 1, "Goblin Rocket Fuel", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94266, 264066, "Elixir of Agility", 8949, 1, "Elixir of Agility", { { 2586, 75 }, { 2587, 75 } }, 7536 },
-	{ 94267, 264067, "Wildvine Potion", 9144, 1, "Wildvine Potion", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94268, 264068, "Steel Plate Helm", 7922, 1, "Steel Plate Helm", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94269, 264069, "Inlaid Mithril Cylinder", 9060, 1, "Inlaid Mithril Cylinder", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94270, 264070, "Steel Weapon Chain", 6041, 1, "Steel Weapon Chain", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94271, 264071, "Ornate Mithril Shoulders", 7928, 1, "Ornate Mithril Shoulders", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94272, 264072, "Blue Glittering Axe", 7942, 1, "Blue Glittering Axe", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94273, 264073, "Moonsteel Broadsword", 3853, 1, "Moonsteel Broadsword", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94274, 264074, "Golden Scale Coif", 3837, 1, "Golden Scale Coif", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94275, 264075, "Solid Sharpening Stone", 7964, 1, "Solid Sharpening Stone", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94276, 264076, "Wicked Mithril Blade", 7943, 1, "Wicked Mithril Blade", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94277, 264077, "Truesilver Rod", 11144, 1, "Truesilver Rod", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94278, 264078, "Golden Scale Gauntlets", 9366, 1, "Golden Scale Gauntlets", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94279, 264079, "Heavy Mithril Axe", 7941, 1, "Heavy Mithril Axe", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94280, 264080, "Mechanical Dragonling", 4396, 1, "Mechanical Dragonling", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94281, 264081, "Advanced Target Dummy", 4392, 1, "Advanced Target Dummy", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94282, 264082, "Craftsman's Monocle", 4393, 1, "Craftsman's Monocle", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94283, 264083, "Goblin Land Mine", 4395, 1, "Goblin Land Mine", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94284, 264084, "Catseye Ultra Goggles", 10501, 1, "Catseye Ultra Goggles", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94285, 264085, "Unstable Trigger", 10560, 1, "Unstable Trigger", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94286, 264086, "Flash Bomb", 4852, 1, "Flash Bomb", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94287, 264087, "Fire Goggles", 10500, 1, "Fire Goggles", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94288, 264088, "Mithril Frag Bomb", 10514, 1, "Mithril Frag Bomb", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94289, 264089, "Gyromatic Micro-Adjuster", 10498, 1, "Gyromatic Micro-Adjuster", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94290, 264090, "Mechanical Repair Kit", 11590, 1, "Mechanical Repair Kit", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94291, 264091, "Dark Iron Bomb", 16005, 1, "Dark Iron Bomb", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94292, 264092, "Comfortable Leather Hat", 8174, 1, "Comfortable Leather Hat", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94293, 264093, "Guardian Cloak", 5965, 1, "Guardian Cloak", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94294, 264094, "Dusky Bracers", 7378, 1, "Dusky Bracers", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94295, 264095, "Wild Leather Helmet", 8214, 1, "Wild Leather Helmet", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94296, 264096, "Wild Leather Shoulders", 8210, 1, "Wild Leather Shoulders", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94297, 264097, "Quickdraw Quiver", 8217, 1, "Quickdraw Quiver", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94298, 264098, "Swift Boots", 7391, 1, "Swift Boots", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94299, 264099, "Nightscape Shoulders", 8192, 1, "Nightscape Shoulders", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94300, 264100, "Big Voodoo Mask", 8201, 1, "Big Voodoo Mask", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94301, 264101, "Big Voodoo Robe", 8200, 1, "Big Voodoo Robe", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94302, 264102, "Turtle Scale Breastplate", 8189, 1, "Turtle Scale Breastplate", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94303, 264103, "Thick Leather Ammo Pouch", 8218, 1, "Thick Leather Ammo Pouch", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94304, 264104, "Mageweave Bag", 10050, 1, "Mageweave Bag", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94305, 264105, "Shadoweave Gloves", 10023, 1, "Shadoweave Gloves", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94306, 264106, "Crimson Silk Robe", 7063, 1, "Crimson Silk Robe", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94307, 264107, "Shadoweave Robe", 10004, 1, "Shadoweave Robe", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94308, 264108, "Enchanted Mageweave Pouch", 22246, 1, "Enchanted Mageweave Pouch", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94309, 264109, "Star Belt", 4329, 1, "Star Belt", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94310, 264110, "Black Mageweave Vest", 9998, 1, "Black Mageweave Vest", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94311, 264111, "Red Mageweave Pants", 10009, 1, "Red Mageweave Pants", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94312, 264112, "Orange Martial Shirt", 10052, 1, "Orange Martial Shirt", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94313, 264113, "White Bandit Mask", 10008, 1, "White Bandit Mask", { { 2586, 125 }, { 2587, 125 } }, 7536 },
-	{ 94314, 264114, "Cindercloth Robe", 10042, 1, "Cindercloth Robe", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94315, 264115, "Earthen Silk Belt", 7061, 1, "Earthen Silk Belt", { { 2586, 125 }, { 2587, 125 } }, 0 },
-	{ 94316, 264116, "Potion of Demonslaying", 9224, 1, "Potion of Demonslaying", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94317, 264117, "Dreamless Sleep Potion", 12190, 1, "Dreamless Sleep Potion", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94318, 264118, "Greater Fire Protection Potion", 13457, 1, "Greater Fire Protection Potion", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94319, 264119, "Draught of Detect Demon", 9233, 1, "Draught of Detect Demon", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94320, 264120, "Gift of Arthas", 9088, 1, "Gift of Arthas", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94321, 264121, "Flask of Chromatic Resistance", 13513, 1, "Flask of Chromatic Resistance", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94322, 264122, "Limited Invulnerability Potion", 3387, 1, "Limited Invulnerability Potion", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94323, 264123, "Major Rejuvenation Potion", 18253, 1, "Major Rejuvenation Potion", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94324, 264124, "Distilled Firewater", 246948, 1, "Distilled Firewater", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94325, 264125, "Radiant Circlet", 12417, 1, "Radiant Circlet", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94326, 264126, "Radiant Belt", 12416, 1, "Radiant Belt", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94327, 264127, "Orcish War Leggings", 7929, 1, "Orcish War Leggings", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94328, 264128, "Mithril Spurs", 7969, 1, "Mithril Spurs", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94329, 264129, "Imperial Plate Chest", 12422, 1, "Imperial Plate Chest", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94330, 264130, "Darkrune Gauntlets", 20549, 1, "Darkrune Gauntlets", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94331, 264131, "Huge Thorium Battleaxe", 12775, 1, "Huge Thorium Battleaxe", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94332, 264132, "Arcanite Skeleton Key", 15872, 1, "Arcanite Skeleton Key", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94333, 264133, "Ebon Shiv", 7947, 1, "Ebon Shiv", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94334, 264134, "Masterwork Target Dummy", 16023, 1, "Masterwork Target Dummy", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94335, 264135, "Green Lens", 10504, 1, "Green Lens", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94336, 264136, "Lifelike Mechanical Toad", 15996, 1, "Lifelike Mechanical Toad", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94337, 264137, "Gnomish Alarm-O-Bot", 18645, 1, "Gnomish Alarm-O-Bot", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94338, 264138, "Goblin Jumper Cables XL", 18587, 1, "Goblin Jumper Cables XL", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94339, 264139, "Field Repair Bot 74A", 18232, 1, "Field Repair Bot 74A", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94340, 264140, "Truesilver Transformer", 18631, 1, "Truesilver Transformer", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94341, 264141, "Sniper Scope", 10548, 1, "Sniper Scope", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94342, 264142, "Tranquil Mechanical Yeti", 21277, 1, "Tranquil Mechanical Yeti", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94343, 264143, "Wicked Leather Pants", 15087, 1, "Wicked Leather Pants", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94344, 264144, "Gordok Ogre Suit", 18258, 1, "Gordok Ogre Suit", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94345, 264145, "Volcanic Breastplate", 15053, 1, "Volcanic Breastplate", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94346, 264146, "Runic Leather Headband", 15094, 1, "Runic Leather Headband", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94347, 264147, "Wicked Leather Bracers", 15084, 1, "Wicked Leather Bracers", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94348, 264148, "Chimeric Vest", 15075, 1, "Chimeric Vest", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94349, 264149, "Heavy Scorpid Helm", 15080, 1, "Heavy Scorpid Helm", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94350, 264150, "Runic Leather Bracers", 15092, 1, "Runic Leather Bracers", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94351, 264151, "Frostsaber Boots", 15071, 1, "Frostsaber Boots", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94352, 264152, "Wizardweave Turban", 14130, 1, "Wizardweave Turban", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94353, 264153, "Runecloth Bag", 14046, 1, "Runecloth Bag", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94354, 264154, "Runecloth Boots", 13864, 1, "Runecloth Boots", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94355, 264155, "Tuxedo Jacket", 10036, 1, "Tuxedo Jacket", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94356, 264156, "Felcloth Boots", 14108, 1, "Felcloth Boots", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94357, 264157, "Cenarion Herb Bag", 22251, 1, "Cenarion Herb Bag", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94358, 264158, "Shadoweave Mask", 10025, 1, "Shadoweave Mask", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94359, 264159, "Ghostweave Vest", 14141, 1, "Ghostweave Vest", { { 2586, 200 }, { 2587, 200 } }, 0 },
-	{ 94360, 264160, "Soul Pouch", 21340, 1, "Soul Pouch", { { 2586, 200 }, { 2587, 200 } }, 0 },
+	{ 94004, 264011, "Elixir of Ogre's Strength", 3391, 1, "Elixir of Ogre's Strength", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94212, 264012, "Elixir of Wisdom", 3383, 1, "Elixir of Wisdom", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94213, 264013, "Lesser Mana Potion", 3385, 1, "Lesser Mana Potion", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94214, 264014, "Shadow Protection Potion", 6048, 1, "Shadow Protection Potion", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94215, 264015, "Free Action Potion", 5634, 1, "Free Action Potion", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94216, 264016, "Elixir of Lesser Agility", 3390, 1, "Elixir of Lesser Agility", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94217, 264017, "Lesser Troll's Blood Elixir", 3388, 1, "Lesser Troll's Blood Elixir", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94218, 264018, "Elixir of Defense", 8951, 1, "Elixir of Defense", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94219, 264019, "Draught of Water Breathing", 5996, 1, "Draught of Water Breathing", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94220, 264020, "Pearl-Handled Dagger", 5540, 1, "Pearl-Handled Dagger", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94221, 264021, "Golden Rod", 11128, 1, "Golden Rod", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94222, 264022, "Iridescent Hammer", 5541, 1, "Iridescent Hammer", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94223, 264023, "Silver Skeleton Key", 15869, 1, "Silver Skeleton Key", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94224, 264024, "Heavy Bronze Mace", 3491, 1, "Heavy Bronze Mace", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94225, 264025, "Rough Bronze Leggings", 2865, 1, "Rough Bronze Leggings", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94226, 264026, "Green Iron Gauntlets", 3485, 1, "Green Iron Gauntlets", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94227, 264027, "Big Bronze Knife", 3848, 1, "Big Bronze Knife", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94228, 264028, "Green Iron Boots", 3484, 1, "Green Iron Boots", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94229, 264029, "Ornate Spyglass", 5507, 1, "Ornate Spyglass", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94230, 264030, "Explosive Sheep", 4384, 1, "Explosive Sheep", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94231, 264031, "Moonsight Rifle", 4383, 1, "Moonsight Rifle", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94232, 264032, "Minor Recombobulator", 4381, 1, "Minor Recombobulator", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94233, 264033, "Practice Lock", 6712, 1, "Practice Lock", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94234, 264034, "Shadow Goggles", 4373, 1, "Shadow Goggles", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94235, 264035, "Gnomish Universal Remote", 7506, 1, "Gnomish Universal Remote", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94236, 264036, "Big Bronze Bomb", 4380, 1, "Big Bronze Bomb", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94237, 264037, "Crafted Solid Shot", 8069, 200, "Crafted Solid Shot", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94238, 264038, "Heavy Leather Ball", 18662, 1, "Heavy Leather Ball", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94239, 264039, "Fine Leather Pants", 5958, 1, "Fine Leather Pants", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94240, 264040, "Herbalist's Gloves", 7349, 1, "Herbalist's Gloves", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94241, 264041, "Dark Leather Tunic", 2317, 1, "Dark Leather Tunic", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94242, 264042, "Pilferer's Gloves", 7358, 1, "Pilferer's Gloves", { { 2586, 175 }, { 2587, 175 } }, 0 },
+	{ 94243, 264043, "Heavy Quiver", 7371, 1, "Heavy Quiver", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94244, 264044, "Dark Leather Shoulders", 4252, 1, "Dark Leather Shoulders", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94245, 264045, "Barbaric Gloves", 4254, 1, "Barbaric Gloves", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94246, 264046, "Red Whelp Gloves", 7284, 1, "Red Whelp Gloves", { { 2586, 175 }, { 2587, 175 } }, 0 },
+	{ 94247, 264047, "Lesser Wizard's Robe", 5766, 1, "Lesser Wizard's Robe", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94248, 264048, "Blue Overalls", 6263, 1, "Blue Overalls", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94249, 264049, "Azure Silk Hood", 7048, 1, "Azure Silk Hood", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94250, 264050, "Small Silk Pack", 4245, 1, "Small Silk Pack", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94251, 264051, "Phoenix Pants", 4317, 1, "Phoenix Pants", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94252, 264052, "Red Woolen Boots", 4313, 1, "Red Woolen Boots", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94253, 264053, "Colorful Kilt", 10048, 1, "Colorful Kilt", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94254, 264054, "Greater Adept's Robe", 6264, 1, "Greater Adept's Robe", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94255, 264055, "Spider Silk Slippers", 4321, 1, "Spider Silk Slippers", { { 2586, 175 }, { 2587, 175 } }, 6942 },
+	{ 94256, 264056, "Frost Protection Potion", 6050, 1, "Frost Protection Potion", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94257, 264057, "Lesser Invisibility Potion", 3823, 1, "Lesser Invisibility Potion", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94258, 264058, "Lesser Stoneshield Potion", 4623, 1, "Lesser Stoneshield Potion", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94259, 264059, "Nature Protection Potion", 6052, 1, "Nature Protection Potion", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94260, 264060, "Catseye Draught", 10592, 1, "Catseye Draught", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94261, 264061, "Great Rage Potion", 5633, 1, "Great Rage Potion", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94262, 264062, "Mana Potion", 3827, 1, "Mana Potion", { { 2586, 175 }, { 2587, 175 } }, 18840 },
+	{ 94263, 264063, "Fire Protection Potion", 6049, 1, "Fire Protection Potion", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94264, 264064, "Shadow Oil", 3824, 1, "Shadow Oil", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94265, 264065, "Goblin Rocket Fuel", 9061, 1, "Goblin Rocket Fuel", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94266, 264066, "Elixir of Agility", 8949, 1, "Elixir of Agility", { { 2586, 175 }, { 2587, 175 } }, 18840 },
+	{ 94267, 264067, "Wildvine Potion", 9144, 1, "Wildvine Potion", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94268, 264068, "Steel Plate Helm", 7922, 1, "Steel Plate Helm", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94269, 264069, "Inlaid Mithril Cylinder", 9060, 1, "Inlaid Mithril Cylinder", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94270, 264070, "Steel Weapon Chain", 6041, 1, "Steel Weapon Chain", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94271, 264071, "Ornate Mithril Shoulders", 7928, 1, "Ornate Mithril Shoulders", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94272, 264072, "Blue Glittering Axe", 7942, 1, "Blue Glittering Axe", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94273, 264073, "Moonsteel Broadsword", 3853, 1, "Moonsteel Broadsword", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94274, 264074, "Golden Scale Coif", 3837, 1, "Golden Scale Coif", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94275, 264075, "Solid Sharpening Stone", 7964, 1, "Solid Sharpening Stone", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94276, 264076, "Wicked Mithril Blade", 7943, 1, "Wicked Mithril Blade", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94277, 264077, "Truesilver Rod", 11144, 1, "Truesilver Rod", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94278, 264078, "Golden Scale Gauntlets", 9366, 1, "Golden Scale Gauntlets", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94279, 264079, "Heavy Mithril Axe", 7941, 1, "Heavy Mithril Axe", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94280, 264080, "Mechanical Dragonling", 4396, 1, "Mechanical Dragonling", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94281, 264081, "Advanced Target Dummy", 4392, 1, "Advanced Target Dummy", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94282, 264082, "Craftsman's Monocle", 4393, 1, "Craftsman's Monocle", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94283, 264083, "Goblin Land Mine", 4395, 1, "Goblin Land Mine", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94284, 264084, "Catseye Ultra Goggles", 10501, 1, "Catseye Ultra Goggles", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94285, 264085, "Unstable Trigger", 10560, 1, "Unstable Trigger", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94286, 264086, "Flash Bomb", 4852, 1, "Flash Bomb", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94287, 264087, "Fire Goggles", 10500, 1, "Fire Goggles", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94288, 264088, "Mithril Frag Bomb", 10514, 1, "Mithril Frag Bomb", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94289, 264089, "Gyromatic Micro-Adjuster", 10498, 1, "Gyromatic Micro-Adjuster", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94290, 264090, "Mechanical Repair Kit", 11590, 1, "Mechanical Repair Kit", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94291, 264091, "Dark Iron Bomb", 16005, 1, "Dark Iron Bomb", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94292, 264092, "Comfortable Leather Hat", 8174, 1, "Comfortable Leather Hat", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94293, 264093, "Guardian Cloak", 5965, 1, "Guardian Cloak", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94294, 264094, "Dusky Bracers", 7378, 1, "Dusky Bracers", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94295, 264095, "Wild Leather Helmet", 8214, 1, "Wild Leather Helmet", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94296, 264096, "Wild Leather Shoulders", 8210, 1, "Wild Leather Shoulders", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94297, 264097, "Quickdraw Quiver", 8217, 1, "Quickdraw Quiver", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94298, 264098, "Swift Boots", 7391, 1, "Swift Boots", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94299, 264099, "Nightscape Shoulders", 8192, 1, "Nightscape Shoulders", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94300, 264100, "Big Voodoo Mask", 8201, 1, "Big Voodoo Mask", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94301, 264101, "Big Voodoo Robe", 8200, 1, "Big Voodoo Robe", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94302, 264102, "Turtle Scale Breastplate", 8189, 1, "Turtle Scale Breastplate", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94303, 264103, "Thick Leather Ammo Pouch", 8218, 1, "Thick Leather Ammo Pouch", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94304, 264104, "Mageweave Bag", 10050, 1, "Mageweave Bag", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94305, 264105, "Shadoweave Gloves", 10023, 1, "Shadoweave Gloves", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94306, 264106, "Crimson Silk Robe", 7063, 1, "Crimson Silk Robe", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94307, 264107, "Shadoweave Robe", 10004, 1, "Shadoweave Robe", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94308, 264108, "Enchanted Mageweave Pouch", 22246, 1, "Enchanted Mageweave Pouch", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94309, 264109, "Star Belt", 4329, 1, "Star Belt", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94310, 264110, "Black Mageweave Vest", 9998, 1, "Black Mageweave Vest", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94311, 264111, "Red Mageweave Pants", 10009, 1, "Red Mageweave Pants", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94312, 264112, "Orange Martial Shirt", 10052, 1, "Orange Martial Shirt", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94313, 264113, "White Bandit Mask", 10008, 1, "White Bandit Mask", { { 2586, 225 }, { 2587, 225 } }, 18840 },
+	{ 94314, 264114, "Cindercloth Robe", 10042, 1, "Cindercloth Robe", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94315, 264115, "Earthen Silk Belt", 7061, 1, "Earthen Silk Belt", { { 2586, 225 }, { 2587, 225 } }, 0 },
+	{ 94316, 264116, "Potion of Demonslaying", 9224, 1, "Potion of Demonslaying", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94317, 264117, "Dreamless Sleep Potion", 12190, 1, "Dreamless Sleep Potion", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94318, 264118, "Greater Fire Protection Potion", 13457, 1, "Greater Fire Protection Potion", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94319, 264119, "Draught of Detect Demon", 9233, 1, "Draught of Detect Demon", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94320, 264120, "Gift of Arthas", 9088, 1, "Gift of Arthas", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94321, 264121, "Flask of Chromatic Resistance", 13513, 1, "Flask of Chromatic Resistance", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94322, 264122, "Limited Invulnerability Potion", 3387, 1, "Limited Invulnerability Potion", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94323, 264123, "Major Rejuvenation Potion", 18253, 1, "Major Rejuvenation Potion", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94324, 264124, "Distilled Firewater", 246948, 1, "Distilled Firewater", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94325, 264125, "Radiant Circlet", 12417, 1, "Radiant Circlet", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94326, 264126, "Radiant Belt", 12416, 1, "Radiant Belt", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94327, 264127, "Orcish War Leggings", 7929, 1, "Orcish War Leggings", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94328, 264128, "Mithril Spurs", 7969, 1, "Mithril Spurs", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94329, 264129, "Imperial Plate Chest", 12422, 1, "Imperial Plate Chest", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94330, 264130, "Darkrune Gauntlets", 20549, 1, "Darkrune Gauntlets", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94331, 264131, "Huge Thorium Battleaxe", 12775, 1, "Huge Thorium Battleaxe", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94332, 264132, "Arcanite Skeleton Key", 15872, 1, "Arcanite Skeleton Key", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94333, 264133, "Ebon Shiv", 7947, 1, "Ebon Shiv", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94334, 264134, "Masterwork Target Dummy", 16023, 1, "Masterwork Target Dummy", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94335, 264135, "Green Lens", 10504, 1, "Green Lens", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94336, 264136, "Lifelike Mechanical Toad", 15996, 1, "Lifelike Mechanical Toad", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94337, 264137, "Gnomish Alarm-O-Bot", 18645, 1, "Gnomish Alarm-O-Bot", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94338, 264138, "Goblin Jumper Cables XL", 18587, 1, "Goblin Jumper Cables XL", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94339, 264139, "Field Repair Bot 74A", 18232, 1, "Field Repair Bot 74A", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94340, 264140, "Truesilver Transformer", 18631, 1, "Truesilver Transformer", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94341, 264141, "Sniper Scope", 10548, 1, "Sniper Scope", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94342, 264142, "Tranquil Mechanical Yeti", 21277, 1, "Tranquil Mechanical Yeti", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94343, 264143, "Wicked Leather Pants", 15087, 1, "Wicked Leather Pants", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94344, 264144, "Gordok Ogre Suit", 18258, 1, "Gordok Ogre Suit", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94345, 264145, "Volcanic Breastplate", 15053, 1, "Volcanic Breastplate", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94346, 264146, "Runic Leather Headband", 15094, 1, "Runic Leather Headband", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94347, 264147, "Wicked Leather Bracers", 15084, 1, "Wicked Leather Bracers", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94348, 264148, "Chimeric Vest", 15075, 1, "Chimeric Vest", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94349, 264149, "Heavy Scorpid Helm", 15080, 1, "Heavy Scorpid Helm", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94350, 264150, "Runic Leather Bracers", 15092, 1, "Runic Leather Bracers", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94351, 264151, "Frostsaber Boots", 15071, 1, "Frostsaber Boots", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94352, 264152, "Wizardweave Turban", 14130, 1, "Wizardweave Turban", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94353, 264153, "Runecloth Bag", 14046, 1, "Runecloth Bag", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94354, 264154, "Runecloth Boots", 13864, 1, "Runecloth Boots", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94355, 264155, "Tuxedo Jacket", 10036, 1, "Tuxedo Jacket", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94356, 264156, "Felcloth Boots", 14108, 1, "Felcloth Boots", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94357, 264157, "Cenarion Herb Bag", 22251, 1, "Cenarion Herb Bag", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94358, 264158, "Shadoweave Mask", 10025, 1, "Shadoweave Mask", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94359, 264159, "Ghostweave Vest", 14141, 1, "Ghostweave Vest", { { 2586, 300 }, { 2587, 300 } }, 0 },
+	{ 94360, 264160, "Soul Pouch", 21340, 1, "Soul Pouch", { { 2586, 300 }, { 2587, 300 } }, 0 },
 }
 PA.WRITS = WRITS
 
@@ -560,7 +562,8 @@ do
 		Scan()
 	end)
 end
--- each writ can be handed in once a day: done today = the game has it flagged completed until the daily reset
+-- each writ can be handed in once ever (one-time quests since the December 8 2026 hotfix): done = the game has it flagged
+-- completed. A copy of a done writ is no use to you any more - sell it.
 local function DoneToday(q)
 	local f = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted or IsQuestFlaggedCompleted
 	if not f then return false end
@@ -568,6 +571,11 @@ local function DoneToday(q)
 	return ok and r and true or false
 end
 PA.WritDoneToday = DoneToday
+
+-- Expert writs (225 reputation) need level 20, Artisan writs (300) level 35 (December 8 2026 hotfix)
+local function NeedLevel(w) local r = (w[7] and w[7][1] and w[7][1][2]) or 0; return r >= 300 and 35 or r >= 225 and 20 or nil end
+local function TooLow(w) local n = NeedLevel(w); return n and (UnitLevel("player") or 0) < n and n or nil end
+PA.WritTooLow = TooLow
 
 local page, list, status, filter = nil, nil, nil, "sale"
 local MADE = { -- writ item -> { skill line, skill to learn it } (Pint's Professions data)
@@ -602,7 +610,7 @@ local function Rows(flt)
 	local filter = flt or filter
 	local data, n = {}, 0
 	-- the crate route, beside the writs: an empty crate + a receipt = 50 reputation at the camp (on the Writs page's
-	-- For sale, All and Not done today lists)
+	-- For sale, All and Not done lists)
 	if not flt and (filter == "sale" or filter == "all" or filter == "fresh") then
 		local cp, crate = CheapestCrate()
 		local friendly = CampFriendly()
@@ -645,7 +653,7 @@ local function Rows(flt)
 		if show then
 			n = n + 1
 			data[#data + 1] = {
-				(done and "|cff808080" or "") .. w[3] .. (done and " (done today)|r" or "") .. (ownWrit and "  |cff40ff40(yours)|r" or ""),
+				(done and "|cff808080" or "") .. w[3] .. (done and " (done - sell spares)|r" or "") .. (ownWrit and "  |cff40ff40(yours)|r" or "") .. (TooLow(w) and ("  |cffff6060(level " .. TooLow(w) .. ")|r") or ""),
 				Where(w, true) and ((done and "|cff808080" or "|cffd0d0d0") .. Where(w, true) .. "|r") or "|cff808080?|r",
 				ownWrit and "|cff40ff40yours|r" or (wp and ((oldW and "|cff999999~" or "") .. PA.Money(wp, true) .. (oldW and "|r" or ""))) or "|cff888888-|r",
 				need == 0 and "|cff40ff40have|r" or (itemCost and ((old and "|cff999999~" or "") .. PA.Money(itemCost, true) .. (old and "|r" or ""))) or (ipNone and "|cffff6060none|r") or "|cff888888?|r",
@@ -658,7 +666,7 @@ local function Rows(flt)
 					.. (Where(w) and ("\nTurn in: " .. Where(w)) or "")
 					.. "\n\nWrit: " .. (ownWrit and "you have one" or (wp and (PA.Money(wp) .. (oldW and "  (an old price - Scan writs)" or "")) or "none listed at the last scan"))
 					.. "\n" .. w[6] .. ": " .. (ip and (PA.Money(ip) .. " each" .. (old and "  (an old price - Scan writs)" or "")) or (ipNone and "none listed at the last scan") or "no price yet") .. (need > 0 and ("  - " .. need .. " to buy") or "  - you have them")
-					.. "\nReputation: " .. rep .. "\nThe turn-in also gives a Coin Pouch (about " .. PA.Money(w[8] or 0) .. ")"
+					.. (NeedLevel(w) and ("\nNeeds level " .. NeedLevel(w) .. (TooLow(w) and " |cffff6060(you're too low)|r" or "")) or "") .. "\nReputation: " .. rep .. "\nThe turn-in also gives a Coin Pouch (about " .. PA.Money(w[8] or 0) .. ")"
 					.. (total and ("\nTotal " .. PA.Money(total) .. ", after the pouch " .. PA.Money(math.max(0, total - (w[8] or 0)))) or "") }
 		end
 	end
@@ -673,7 +681,7 @@ local function Refresh()
 	local hasCrate = (filter == "sale" or filter == "all" or filter == "fresh")
 	if hasCrate then n = n - 1 end
 	status:SetText(("%d writ%s%s. Prices from the last scan; Scan writs to update. Cost per 100 reputation counts the writ and the item (the crate route: two empty crates and 30 Merchant's Favor)."):format(n, n == 1 and "" or "s",
-		nd > 0 and ((filter == "fresh" and " (%d done today hidden)" or " (%d done today, greyed)"):format(nd)) or ""))
+		nd > 0 and ((filter == "fresh" and " (%d done hidden)" or " (%d done, greyed)"):format(nd)) or ""))
 end
 PA.RefreshWrits = function() Refresh(); if PA.DrawWritsPane then PA.DrawWritsPane() end end
 
@@ -916,7 +924,7 @@ function PA.DrawTurnIns()
 	if #done > 0 then
 		local list = {}
 		for _, w in ipairs(done) do local e = EndOf(w[1]); list[#list + 1] = { left = "|cff808080" .. w[3] .. "|r", right = "|cff909090" .. (e and (e[1] .. " - " .. e[2]) or "") .. "|r", indent = 14 } end
-		Zone("Done today - hand in tomorrow", #done, list)
+		Zone("Already done - can't hand in again, sell them", #done, list)
 	end
 	d.title:SetText("Your writs - where to turn them in")
 	if #rows == 0 then d.scroll:Hide(); d.body:SetText("You have no writs in your bags or bank."); return end
@@ -940,7 +948,7 @@ function PA.DrawRoute()
 		for _, w in ipairs(unknown) do local l, r = WritLine(w, true); rows[#rows + 1] = { left = l, right = r, indent = 18 } end
 	end
 	if done and #done > 0 then
-		rows[#rows + 1] = { left = "|cff909090Done today - hand in tomorrow (not on the route):|r" }
+		rows[#rows + 1] = { left = "|cff909090Already done - can't hand in again, sell them (not on the route):|r" }
 		for _, w in ipairs(done) do rows[#rows + 1] = { left = "|cff808080" .. w[3] .. "|r", indent = 18 } end
 	end
 	d.title:SetText(#route > 0 and ("Route - %d stop%s"):format(#route, #route == 1 and "" or "s") or "Route")
@@ -992,22 +1000,22 @@ local function DrawRoute(t, top, w)
 	if #unknown > 0 then lines[#lines + 1] = { text = ("|cff909090+ %d writ%s, turn-in not known yet|r"):format(#unknown, #unknown == 1 and "" or "s") } end
 	local st = Strangers()
 	if #st > 0 then lines[#lines + 1] = { text = ("|cffff8040+ %d writ%s this add-on doesn't know yet (/pah writs missing)|r"):format(#st, #st == 1 and "" or "s") } end
-	if done and #done > 0 then lines[#lines + 1] = { text = ("|cff909090+ %d done today - tomorrow|r"):format(#done) } end
+	if done and #done > 0 then lines[#lines + 1] = { text = ("|cff909090+ %d already done - sell|r"):format(#done) } end
 	if #route == 0 and #unknown == 0 then lines[#lines + 1] = { text = "|cff909090No writs in your bags or bank.|r" } end
-	-- reputation this route gives: each writ on it once (a writ is handed in once a day - extra copies of the same
-	-- one wait for later days, so they're counted apart, not added to today's total)
+	-- reputation this route gives: each writ on it once (a writ is handed in once ever - extra copies of the same
+	-- one are no use, so they're counted as spares to sell)
 	local total, later, nw = 0, 0, 0
 	for _, st in ipairs(route) do
 		if st.camp then total = total + (st.camp.stamped + st.camp.stamp) * RECEIPT_REP end
 		for _, w in ipairs(st.writs) do
 			nw = nw + 1
 			total = total + MyRep(w)
-			later = later + math.max(0, Have(w[2]) - 1) * MyRep(w)
+			later = later + math.max(0, Have(w[2]) - 1)
 		end
 	end
 	local fmt = function(v) return BreakUpLargeNumbers and BreakUpLargeNumbers(v) or tostring(v) end
 	local title = ("Writ route  |cff909090%d stop%s  %d writ%s|r  |cff40c0ff+%s rep|r%s"):format(#route, #route == 1 and "" or "s", nw, nw == 1 and "" or "s", fmt(total),
-		later > 0 and ("  |cff909090(+" .. fmt(later) .. " later)|r") or "")
+		later > 0 and ("  |cff909090(" .. later .. " spare - sell)|r") or "")
 	local y = top
 	for i, l in ipairs(lines) do
 		local b = t.rows[i]
@@ -1132,11 +1140,11 @@ function PA.DrawWritsPane()
 		rows[#rows + 1] = { r[1], r[2], r[5], r[7], texture = r.texture, key = r.key, writ = r.writ, tip = r.tip, tipItem = r.tipItem, dim = r.dim, sk = { r.sk[1], r.sk[2], r.sk[5], r.sk[7] } }
 	end
 	pList:Set(rows, true)
-	-- how many are done today (hidden in "Not done today", greyed everywhere else)
+	-- how many are done (hidden in "Not done", greyed everywhere else)
 	local nd = 0
 	for _, w in ipairs(WRITS) do if DoneToday(w[1]) then nd = nd + 1 end end
-	pane.doneNote = nd > 0 and (pFilter == "fresh" and ("%d writ%s done today hidden - they're back after the daily reset."):format(nd, nd == 1 and "" or "s")
-		or ("%d writ%s done today (greyed)."):format(nd, nd == 1 and "" or "s")) or "No writs done today yet."
+	pane.doneNote = nd > 0 and (pFilter == "fresh" and ("%d writ%s already done hidden - each writ can be handed in only once."):format(nd, nd == 1 and "" or "s")
+		or ("%d writ%s already done (greyed)."):format(nd, nd == 1 and "" or "s")) or "No writs done yet."
 	DrawDetail()
 end
 function PA.BuildWritsPane(parent)
@@ -1152,7 +1160,7 @@ function PA.BuildWritsPane(parent)
 	local ti = F("Turn-ins", "turnin", 242, 70)
 	PA.Tip(ti, "Turn-ins", "The writs you have, grouped by the zone they're turned in (where you are first, then nearest to farthest), with who takes them. Click a zone to fold it.")
 	local ro = F("Route", "route", 314, 60)
-	PA.Tip(F("Not done today", "fresh", 376, 104), "Writs not done today", "Every writ you can still hand in today (each writ can be handed in once a day).")
+	PA.Tip(F("Not done", "fresh", 376, 104), "Writs not done", "Every writ you haven't handed in yet (each writ can be handed in only once).")
 	PA.Tip(ro, "Route", "The best order to hand in all your writs from where you stand, and what to take out of the mailbox for each stop.")
 	pList = PA.List(pane, 520, 18, 20, { { 220, "LEFT", "Writ", sort = "asc", pad = 10 }, { 130, "LEFT", "Zone", sort = "asc", pad = 8 },
 		{ 64, "RIGHT", "Total", sort = "asc" }, { 72, "RIGHT", "Per 100", sort = "asc" } },
@@ -1254,7 +1262,7 @@ function PA.BuildWrits(p)
 		return b
 	end
 	F("For sale", "sale", 10, 70):LockHighlight(); F("All", "all", 82, 50); F("Mine", "mine", 134, 50)
-	PA.Tip(F("Not done today", "fresh", 186, 108), "Writs not done today", "Every writ you can still hand in today (each writ can be handed in once a day).")
+	PA.Tip(F("Not done", "fresh", 186, 108), "Writs not done", "Every writ you haven't handed in yet (each writ can be handed in only once).")
 	PA.Tip(filters[1], "For sale", "Writs on the auction house at the last scan (and ones you already have).")
 	local scan = PA.Btn(p, "Scan writs", 100, 20); scan:SetPoint("TOPLEFT", 298, -4)
 	local scanning

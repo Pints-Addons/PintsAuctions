@@ -1,5 +1,11 @@
 Pint's Auctions - Changelog
 
+v1.2.25
+- Writs (WoW Forever, December 8 hotfix): writs are one-time quests now, so a done writ stays greyed for good and the
+  lists say "done - sell spares" instead of "done today". Reputation is 175 / 225 / 300 (was 75 / 125 / 200), the coin
+  pouches are bigger, and Expert and Artisan writs show the level they need (20 and 35).
+- Writ route: spare copies of a writ are counted as spares to sell, not as reputation for later days.
+
 v1.2.24
 - Sell tab: items in the reagent bag are listed too (WoW Forever) - they were left out.
 
