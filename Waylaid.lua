@@ -102,7 +102,8 @@ local function Best(c)
 		n = tonumber(n)
 		local id = name and (ID[name] or select(2, GII(name)) and tonumber((select(2, GII(name))):match("item:(%d+)")))
 		if n and id then
-			local have = Count(id, true) or 0
+			-- (with "Count what I have" off: priced as if you had none, so your own stock isn't used up)
+			local have = (PA.db and PA.db.cratesIgnoreHave) and 0 or (Count(id, true) or 0)
 			local need = math.max(0, n - have)
 			local p = PA.Price(id)
 			local cost = need == 0 and 0 or (p and p * need)
@@ -147,7 +148,7 @@ local function Refresh()
 	end
 	list:Set(data, true)
 	status:SetText((filter == "bags" and inBags > 0) and ("%d crate%s in your bags and bank - about %s to fill them all."):format(inBags, inBags == 1 and "" or "s", PA.Money(total))
-		or ("Cheapest way to fill each crate at the last scan's prices, counting what you have. Click one, then Buy."))
+		or ("Cheapest way to fill each crate at the last scan's prices, " .. ((PA.db and PA.db.cratesIgnoreHave) and "as if you had none" or "counting what you have") .. ". Click one, then Buy."))
 end
 PA.RefreshCrates = Refresh
 
@@ -162,6 +163,14 @@ function PA.BuildCrates(p)
 	end
 	p.filters = { F("All crates", "all", 10, 96), F("Bags + bank", "bags", 110, 96), F("Have the goods", "mats", 210, 120) }
 	p.filters[1]:LockHighlight()
+	-- count what you already have toward a crate - or price every crate as if you had none, to buy fresh and keep your stock
+	local ch = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
+	ch:SetSize(18, 18); ch:SetPoint("TOPLEFT", 8, -24)
+	local chl = PA.Label(p, "Count what I have", "GameFontHighlightSmall"); chl:SetPoint("LEFT", ch, "RIGHT", 2, 0)
+	ch:SetScript("OnShow", function(self) self:SetChecked(not (PA.db and PA.db.cratesIgnoreHave)) end)
+	ch:SetChecked(not (PA.db and PA.db.cratesIgnoreHave))
+	ch:SetScript("OnClick", function(self) if PA.db then PA.db.cratesIgnoreHave = not self:GetChecked() or nil end; Refresh() end)
+	PA.Tip(ch, "Count what I have", "On: what you already have (bags and bank) counts toward each crate, so the cheapest fill may be the goods you own.\nOff: every crate is priced as if you had none - the cheapest to buy outright, so your own stock stays put.")
 	-- Refresh: searches the auction house for the shown crates' goods (and the crates themselves) for today's prices
 	local rf = PA.Btn(p, "Refresh", 62, 20); rf:SetPoint("TOPLEFT", 336, -4)
 	local refreshing
@@ -199,9 +208,9 @@ function PA.BuildCrates(p)
 	end)
 	PA.Tip(rf, "Refresh", "Searches the auction house for every good the crates in the list take (and the crates themselves) for current prices. Pick a filter first - \"Bags + bank\" refreshes just your crates. Click again to stop.")
 	PA.Tip(p.filters[3], "Have the goods", "Crates you already have everything for - buy the empty crate on the auction house and fill it.")
-	list = PA.List(p, RW, 17, 18, { { 140, "LEFT", "Crate", sort = "asc" }, { 130, "LEFT", "Cheapest fill" }, { 62, "RIGHT", "Cost", sort = "asc" }, { 44, "RIGHT", "Favor", sort = "desc" } },
+	list = PA.List(p, RW, 16, 18, { { 140, "LEFT", "Crate", sort = "asc" }, { 130, "LEFT", "Cheapest fill" }, { 62, "RIGHT", "Cost", sort = "asc" }, { 44, "RIGHT", "Favor", sort = "desc" } },
 		function(item) list.selected = item; list.selectedKey = item.key; list:Refresh() end)
-	list:SetPoint("TOPLEFT", 10, -44)
+	list:SetPoint("TOPLEFT", 10, -62)   -- (below the "Count what I have" box)
 	local buy = PA.Btn(p, "Buy cheapest fill", 130, 22); buy:SetPoint("TOPLEFT", list, "BOTTOMLEFT", 0, -16)
 	buy:SetScript("OnClick", function()
 		local it = list.selected

@@ -217,6 +217,59 @@ local function SellNote(f, text)
 	end
 	f.pintsNote:SetText(text or "")
 end
+-- listings well under the usual price while you sell: a Buy button under the note opens them in the Buy tab
+local CHEAP = 0.85        -- at or under 85% of the usual price: still worth it after the 5% cut and an undercut
+local function SellBuy(f, deal)
+	if not f.pintsBuy then
+		local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+		b:SetSize(230, 20)
+		b:SetPoint("TOPLEFT", f.pintsNote, "BOTTOMLEFT", 0, -4)
+		b:SetScript("OnClick", function(self)
+			local d = self.deal
+			if d and PA.OpenInBuy then PA.OpenInBuy(d.key, d.name) end
+		end)
+		b:SetScript("OnEnter", function(self)
+			local d = self.deal; if not d then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine("Cheaper than usual")
+			GameTooltip:AddLine(("%d listed at or under %s each (usual %s)."):format(d.qty, PA.Money(d.limit), PA.Money(d.typical)), 1, 1, 1, true)
+			GameTooltip:AddLine(("Bought and sold again at the usual price, after the 5%% cut: about %s profit."):format(PA.Money(d.profit)), 1, 1, 1, true)
+			GameTooltip:AddLine("Click to open them in the Buy tab - the cheapest come first; buy " .. d.qty .. (d.commodity and "" or " of them") .. " to take just the cheap ones.", 0.6, 0.6, 0.6, true)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		f.pintsBuy = b
+	end
+	f.pintsBuy.deal = deal
+	if deal then f.pintsBuy:SetText(("Buy %d under usual (+%s)"):format(deal.qty, PA.Money(deal.profit, true))) end
+	f.pintsBuy:SetShown(deal and true or false)
+end
+local function CheapDeal(itemID, commodity, itemKey)
+	local typical = PA.Typical(itemID)
+	if not typical or typical <= 0 then return end
+	local limit, qty, profit = typical * CHEAP, 0, 0
+	if commodity then
+		for i = 1, (C.GetNumCommoditySearchResults(itemID) or 0) do
+			local r = C.GetCommoditySearchResultInfo(itemID, i)
+			if not (r and r.unitPrice) or r.unitPrice > limit then break end
+			local q = (r.quantity or 0) - (r.containsOwnerItem and (r.numOwnerItems or 0) or 0)
+			if q > 0 then qty = qty + q; profit = profit + q * (typical * 0.95 - r.unitPrice) end
+		end
+	elseif itemKey then
+		for i = 1, (C.GetNumItemSearchResults(itemKey) or 0) do
+			local r = C.GetItemSearchResultInfo(itemKey, i)
+			if r and r.buyoutAmount and r.buyoutAmount > 0 and not r.containsOwnerItem then
+				if r.buyoutAmount > limit then break end
+				local q = r.quantity or 1
+				qty = qty + q; profit = profit + q * (typical * 0.95 - r.buyoutAmount)
+			end
+		end
+	end
+	if qty > 0 and profit > 0 then
+		return { qty = qty, profit = math.floor(profit), typical = typical, limit = math.floor(limit), commodity = commodity,
+			key = itemKey or (C.MakeItemKey and C.MakeItemKey(itemID)), name = GetItemInfo(itemID) }
+	end
+end
 local function Priced(f, itemID, commodity, itemKey)
 	if not (sell.pending and sell.pending.frame == f and sell.pending.id == itemID) then return end
 	sell.pending = nil
@@ -236,13 +289,14 @@ local function Priced(f, itemID, commodity, itemKey)
 	else
 		SellNote(f, "|cffd4a017Pint's:|r nobody is selling this - set your own price.")
 	end
+	SellBuy(f, CheapDeal(itemID, commodity, itemKey))
 end
 local function HookSell()
 	for _, f in ipairs(SellFrames()) do
 		if f and not f.pintsHooked and f.SetItem then
 			f.pintsHooked = true
 			hooksecurefunc(f, "SetItem", function(self, loc)
-				SellNote(self, "")
+				SellNote(self, ""); SellBuy(self, nil)
 				if not (loc and loc.IsValid and loc:IsValid()) then sell.pending = nil; return end
 				local id = C_Item.GetItemID(loc)
 				local p = id and { frame = self, id = id } or nil
@@ -590,7 +644,7 @@ end
 function PA.RefreshBagsTab()
 	if not bagsTab.list then return end
 	local by, data = {}, {}
-	for bag = 0, (NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0) do   -- (the reagent bag too, on clients that have one)
+	for bag = 0, PA.LastBag() do   -- (the reagent bag too, on clients that have one)
 		for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
 			local info = C_Container.GetContainerItemInfo(bag, slot)
 			if info and info.hyperlink and not IsBoundAt(bag, slot, info) and (info.quality or 1) > 0 then
@@ -764,7 +818,11 @@ do
 		if not line then
 			line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 			local anchor = f.CancelAuctionButton or f
-			line:SetPoint("RIGHT", anchor, "LEFT", -12, 0); line:SetJustifyH("RIGHT")
+			line:SetPoint("RIGHT", anchor, "LEFT", -12, 0); line:SetJustifyH("RIGHT"); line:SetWordWrap(false)
+			-- (kept clear of the game's own gold readout at the bottom left)
+			local ah = AuctionHouseFrame
+			local money = ah.MoneyFrameBorder or ah.MoneyFrameInset
+			if money then line:SetPoint("LEFT", money, "RIGHT", 10, 0) end
 		end
 		local sN, sG, lN, lG, sA, lA = 0, 0, 0, 0, 0, 0
 		for i = 1, C.GetNumOwnedAuctions() or 0 do
@@ -782,6 +840,10 @@ do
 		-- house's 5% cut)
 		local all = sG + math.floor(lG * 0.95)
 		line:SetText(("|cff40ff40Sold:|r %d (%d auctions)  %s     |cffffd100Listed:|r %d (%d auctions)  %s     |cff66ccffIf all sells:|r %s"):format(sN, sA, Money(sG), lN, lA, Money(lG), Money(all)))
+		-- too long for the space between the gold readout and Cancel Auction: the short form
+		if line:GetWidth() > 0 and line:GetStringWidth() > line:GetWidth() then
+			line:SetText(("|cff40ff40Sold|r %d  %s   |cffffd100Listed|r %d  %s   |cff66ccffAll|r %s"):format(sN, Money(sG, true), lN, Money(lG, true), Money(all, true)))
+		end
 	end
 	local t = CreateFrame("Frame")
 	for _, e in ipairs({ "OWNED_AUCTIONS_UPDATED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_CANCELED" }) do pcall(t.RegisterEvent, t, e) end

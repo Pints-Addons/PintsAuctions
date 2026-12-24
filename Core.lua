@@ -40,6 +40,14 @@ local Print = PA.Print
 function PA.Debug(m) if S and S.debug then print("|cff888888PAH debug:|r " .. m) end end
 
 ---------------------------------------------------------------- money
+-- the last bag you carry: WoW Forever's reagent bag (bag 5) is the game's own number for it - NUM_REAGENTBAG_SLOTS
+-- isn't always there, and without it the reagent bag was left out of the Sell list and the writ counts
+function PA.LastBag()
+	local last = (NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0)
+	local r = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
+	if r and r > last then last = r end
+	return last
+end
 function PA.Money(v, short)
 	if not v then return "|cff888888-|r" end
 	v = math.floor(v + 0.5)

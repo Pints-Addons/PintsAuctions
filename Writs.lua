@@ -413,7 +413,7 @@ local function CampCrates()
 	local known = {}
 	for _, c in ipairs(PA.WAYLAID or {}) do known[c[1]] = true end
 	local CI = C_Container
-	for bag = 0, (NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0) do
+	for bag = 0, PA.LastBag() do
 		for slot = 1, (CI and CI.GetContainerNumSlots(bag) or 0) do
 			local info = CI.GetContainerItemInfo(bag, slot)
 			local id = info and info.itemID
@@ -473,7 +473,7 @@ local function Have(id) return math.max(Count(id) or 0, Count(id, true) or 0) + 
 local function Strangers()
 	local CI = C_Container
 	if CI and CI.GetContainerNumSlots then
-		for bag = 0, (NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0) do
+		for bag = 0, PA.LastBag() do
 			for slot = 1, CI.GetContainerNumSlots(bag) or 0 do
 				local info = CI.GetContainerItemInfo(bag, slot)
 				local id, link = info and info.itemID, info and info.hyperlink
@@ -514,7 +514,7 @@ local function BoundIn(id, first, last, bags)
 	return n
 end
 local NBAG = NUM_BAG_SLOTS or 4
-local LASTBAG = NBAG + (NUM_REAGENTBAG_SLOTS or 0)        -- WoW Forever: the reagent bag
+local LASTBAG = PA.LastBag()        -- WoW Forever: the reagent bag
 local NBANK = NUM_BANKBAGSLOTS or 7
 local GIII = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local function Unusable(id)

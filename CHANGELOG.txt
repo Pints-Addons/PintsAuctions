@@ -1,5 +1,16 @@
 Pint's Auctions - Changelog
 
+v1.2.26
+- WoW Forever, selling: when some of the item you're selling are listed well under their usual price (85% of it or
+  less), a Buy button appears under Pint's price note - how many and roughly the profit from buying them and selling at
+  the usual price after the 5% cut. Click it to open them in the Buy tab.
+- WoW Forever: things in your reagent bag show in the Sell list again (and count toward writs) - the reagent bag was
+  left out when the game didn't say how many reagent bags there are.
+- Crates: a "Count what I have" box. Untick it to price every crate as if you had none of its goods - the cheapest to
+  buy outright, so you can fill crates without using up your own stock. (It's remembered.)
+- Auctions tab: the Sold / Listed / If all sells line no longer runs over the game's own gold readout - it stays between
+  that and Cancel Auction, and switches to a shorter form when there isn't room.
+
 v1.2.25
 - Writs (WoW Forever, December 8 hotfix): writs are one-time quests now, so a done writ stays greyed for good and the
   lists say "done - sell spares" instead of "done today". Reputation is 175 / 225 / 300 (was 75 / 125 / 200), the coin
