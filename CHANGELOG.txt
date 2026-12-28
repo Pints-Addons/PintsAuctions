@@ -1,5 +1,10 @@
 Pint's Auctions - Changelog
 
+v1.2.27
+- Auctions tab: the last total is now called "Net if all sell" ("If all sells, after the 5% cut" when there's room).
+  It's the sold gold plus what's still listed less the auction house's 5% cut, so it can be less than Listed - it
+  read as if Sold and Listed should add up to it.
+
 v1.2.26
 - WoW Forever, selling: when some of the item you're selling are listed well under their usual price (85% of it or
   less), a Buy button appears under Pint's price note - how many and roughly the profit from buying them and selling at

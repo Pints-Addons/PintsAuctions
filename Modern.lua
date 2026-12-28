@@ -839,10 +839,10 @@ do
 		-- and a third: what you'd have if everything still up sells too (the sold gold, plus the listed after the auction
 		-- house's 5% cut)
 		local all = sG + math.floor(lG * 0.95)
-		line:SetText(("|cff40ff40Sold:|r %d (%d auctions)  %s     |cffffd100Listed:|r %d (%d auctions)  %s     |cff66ccffIf all sells:|r %s"):format(sN, sA, Money(sG), lN, lA, Money(lG), Money(all)))
+		line:SetText(("|cff40ff40Sold:|r %d (%d auctions)  %s     |cffffd100Listed:|r %d (%d auctions)  %s     |cff66ccffIf all sells, after the 5%% cut:|r %s"):format(sN, sA, Money(sG), lN, lA, Money(lG), Money(all)))
 		-- too long for the space between the gold readout and Cancel Auction: the short form
 		if line:GetWidth() > 0 and line:GetStringWidth() > line:GetWidth() then
-			line:SetText(("|cff40ff40Sold|r %d  %s   |cffffd100Listed|r %d  %s   |cff66ccffAll|r %s"):format(sN, Money(sG, true), lN, Money(lG, true), Money(all, true)))
+			line:SetText(("|cff40ff40Sold|r %d  %s   |cffffd100Listed|r %d  %s   |cff66ccffNet if all sell|r %s"):format(sN, Money(sG, true), lN, Money(lG, true), Money(all, true)))
 		end
 	end
 	local t = CreateFrame("Frame")
